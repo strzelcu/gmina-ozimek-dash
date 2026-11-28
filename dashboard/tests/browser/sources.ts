@@ -22,14 +22,14 @@ export function layoutTime(locality: Locality) {
   return collection ? Date.parse(`${collection.date}T06:00:00Z`) - 7 * day : start;
 }
 
-function forecast(now: number) {
+function forecast(now: number, currentTemperature = -0.4) {
   const midnight = Math.floor(now / day) * day;
   const hours = Array.from({ length: 48 }, (_, index) => (midnight + index * hour) / 1000);
   const days = Array.from({ length: 5 }, (_, index) => (midnight + index * day) / 1000);
   return {
     utc_offset_seconds: 3600,
     current: {
-      time: now / 1000, temperature_2m: -0.4, apparent_temperature: -11.5, weather_code: 2, is_day: 1,
+      time: now / 1000, temperature_2m: currentTemperature, apparent_temperature: -11.5, weather_code: 2, is_day: 1,
       relative_humidity_2m: 100, pressure_msl: 1052, wind_speed_10m: 20, wind_gusts_10m: 110,
       wind_direction_10m: 280, visibility: 34500, shortwave_radiation: 120,
     },
@@ -60,6 +60,7 @@ function forecast(now: number) {
 export async function mockSources(page: Page, locality: Locality, options: {
   gate?: Promise<void>;
   offline?: boolean;
+  currentTemperature?: number;
 } = {}) {
   const now = layoutTime(locality);
   await page.clock.setFixedTime(now);
@@ -70,7 +71,7 @@ export async function mockSources(page: Page, locality: Locality, options: {
   };
   const catchment = locality.warnings.catchments[0];
   const sources = new Map<string, unknown>([
-    [requestKey(weatherUrl(locality.position)), forecast(now)],
+    [requestKey(weatherUrl(locality.position)), forecast(now, options.currentTemperature)],
     ["https://air-quality-api.open-meteo.com/v1/air-quality", { hourly: {
       time: [now / 1000], grass_pollen: [145.2], birch_pollen: [1200.8], alder_pollen: [0], mugwort_pollen: [null],
     } }],

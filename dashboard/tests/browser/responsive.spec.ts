@@ -226,6 +226,25 @@ for (const width of [320, 1440]) {
   });
 }
 
+test("minus ma odstęp od cyfr w kafelku aktualnych warunków", async ({ page }) => {
+  const locality = localities[0];
+  await mockSources(page, locality, { currentTemperature: -12.5 });
+  await openDashboard(page, locality);
+  await ready(page, locality);
+  const temperature = page.locator(".big-temperature");
+  await expect(temperature).toHaveText("-13°C");
+  const minus = temperature.locator(".big-temperature-minus");
+  for (const width of [320, 760, 761, 1440]) {
+    await checkLayout(page, width);
+    const gap = await minus.evaluate(sign => {
+      const digits = document.createRange();
+      digits.selectNodeContents(sign.nextSibling!);
+      return digits.getBoundingClientRect().left - sign.getBoundingClientRect().right;
+    });
+    expect(gap, `Odstęp po minusie przy ${width} px`).toBeGreaterThanOrEqual(2);
+  }
+});
+
 test("części wsi są pod tytułem już podczas ładowania dashboardu", async ({ page }) => {
   const locality = localities.find(entry => entry.slug === "krasiejow")!;
   const names = locality.parts!.join(", ");
