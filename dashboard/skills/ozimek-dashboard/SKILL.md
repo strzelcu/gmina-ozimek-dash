@@ -27,14 +27,12 @@ Skopiuj [przykład](assets/szczedrzyk.example.yaml) i uzupełnij pola zgodnie ze
 - W katalogu rodzaj z YAML dobiera ikonę budynków dla miasta albo ikonę domu dla sołectwa. Katalog i dashboardy korzystają z `dashboard/src/components/DashboardFooter.tsx`. Stopka zawiera źródła danych, link do repozytorium, GitHub Issues, e-mail do zgłoszeń oraz informacje o braku śledzenia i wygenerowaniu strony przez AI. Linki do czujników i PRNG na dashboardzie wskazują źródła danej miejscowości.
 - Kompilacja tworzy również widok podstawowy w HTML. Po zablokowaniu JavaScript potwierdź działanie katalogu, przejścia do miejscowości, terminów wywozu i pobierania `.ics`. Wyjątki w pojedynczych sekcjach mają własny komunikat i możliwość ponowienia. [Testy awarii](../../tests/browser/recovery.spec.ts)
 
-## Przejdź cały workflow
+## Sprawdź i opublikuj dashboard
 
 Uruchom poniższe polecenia z katalogu głównego repozytorium w Node.js 24. Do sprawdzenia samego układu użyj stałych odpowiedzi API w testach Playwright. `npm run data --prefix dashboard` pobiera rzeczywiste dane startowe, a ostrzeżenia o niedostępnych źródłach wskazują pliki wymagające sprawdzenia.
 
 ```sh
-npm ci
 npm ci --prefix dashboard
-node --test tests/*.test.ts
 npm run check --prefix dashboard
 npm run data --prefix dashboard
 npm run build --prefix dashboard
@@ -46,13 +44,13 @@ npm run test:responsive --prefix dashboard
 Test importu używa klienta `khal` dostępnego w `PATH` albo pod ścieżką wskazaną w `KHAL_BIN`.
 
 1. Otwórz podgląd przez `npm run preview --prefix dashboard`. Domyślna ścieżka to `/gmina-ozimek/`. Jeśli ustawiasz `DASHBOARD_BASE_PATH`, użyj tej samej wartości do kompilacji, podglądu i testów. Sprawdź wpis w katalogu, bezpośredni adres dashboardu i zgodność jego danych z YAML. Zweryfikuj linki źródłowe, odczyty bieżące i stany braku danych.
-2. Sprawdź wersję mobilną i szeroką. Testy Chromium obejmują wszystkie pliki YAML, karty, stopkę, kontrolki i przewijanie oraz szerokości po obu stronach breakpointów. Przy zmianie progów uzupełnij macierz w `dashboard/tests/browser/layout.ts`. [Tabela breakpointów i polecenia](../../README.md#testy-układu)
+2. Sprawdź wersję mobilną i szeroką. Testy Chromium obejmują wszystkie pliki YAML, karty, stopkę, kontrolki i przewijanie oraz szerokości po obu stronach breakpointów. Przy zmianie progów uzupełnij macierz w `dashboard/tests/browser/layout.ts`. [Tabela breakpointów i polecenia](../../README.md#układ-i-działanie-w-przeglądarce)
 3. Umieść konfigurację i związane z nią poprawki w odwracalnym PR do `main`. Przejrzyj zmiany w `dashboard/localities/` i zaczekaj na walidację, testy jednostkowe oraz testy układu.
 4. Po scaleniu zaktualizuj SHA źródła `strzelcu/gmina-ozimek-dash` w workflow repozytorium `strzelcu/strzelcu.github.io`. Workflow testuje gotową paczkę. W produkcji zachowuje wcześniejsze zasoby i sprawdza uruchomienie poprzedniego HTML. Błąd zatrzymuje wdrożenie, a artefakt testów przeglądarkowych ułatwia jego sprawdzenie.
-5. Sprawdź wynik `build` i `deploy` oraz otwórz opublikowany katalog i nowy dashboard. Potwierdź ścieżki zasobów i plików danych. Cofnięcie commitu zmieniającego SHA w głównej witrynie publikuje poprzednią kompilację.
+5. Sprawdź wynik `build` i `deploy` oraz otwórz opublikowany katalog i nowy dashboard. Potwierdź ścieżki zasobów i plików danych. Cofnięcie commitu publikacji w głównej witrynie przywraca poprzednią wersję wraz z jej konfiguracją kompilacji.
 
 ## Skopiuj wzorzec do innej gminy
 
-1. Przenieś `dashboard/` razem ze schematem, przykładem i skryptami. Zachowaj zależności z głównego `package.json` i bramkę testów w workflow Pages. Ustaw pełną ścieżkę aplikacji w `DASHBOARD_BASE_PATH`, np. `/nowa-gmina/` albo `/` dla strony głównej domeny.
+1. Przenieś `dashboard/` z plikami `package.json` i `package-lock.json`, schematem, przykładem i skryptami. Zachowaj bramkę testów w workflow Pages. Jeśli kopiujesz też stare adresy, przenieś `redirect/` i dopasuj przekierowanie oraz `dashboard/tests/legacy-redirect.test.ts` do nowego adresu. Dla nowej publikacji bez starych adresów pomiń ten test i kroki publikowania przekierowania. Ustaw pełną ścieżkę aplikacji w `DASHBOARD_BASE_PATH`, np. `/nowa-gmina/` albo `/` dla strony głównej domeny.
 2. Dopasuj nagłówek i katalog w `dashboard/src/Header.tsx`, `dashboard/src/Directory.tsx` i `dashboard/index.html`. Zaktualizuj repozytorium i logo w `DashboardFooter.tsx`, a kontakt w `FeedbackContact.tsx`. Dostosuj oczekiwane nazwy i adresy w `dashboard/tests/browser/responsive.spec.ts` do tych ustawień.
 3. Zastąp konfiguracje Ozimka potwierdzonymi YAML-ami nowej gminy i zaktualizuj `dashboard/pszok.yaml`. Użyj `{}`, jeśli nie ma potwierdzonych danych punktu. Dopasuj testy odwołujące się do konkretnych miejscowości, stacji i harmonogramów Ozimka. Testy układu dobierają dashboardy z aktualnych YAML-ów i obsługują puste listy czujników, wodowskazów i harmonogramów.

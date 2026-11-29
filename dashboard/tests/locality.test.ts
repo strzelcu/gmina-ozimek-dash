@@ -7,7 +7,7 @@ import { weatherUrl } from "../scripts/lib/weather-data.ts";
 import { rankedSensors } from "../src/lib/locality.ts";
 import { formatTemperature } from "../src/lib/temperature.ts";
 import { riversWithWaterLevels } from "../src/lib/water.ts";
-import { currentSchedules, fractions, wasteFractionLabel, wasteScheduleWeeks, type Fraction, type WasteSchedule } from "../src/lib/waste.ts";
+import { currentSchedules, fractions, polishDay, relativeDay, upcomingCollections, wasteFractionLabel, wasteScheduleWeeks, type Fraction, type WasteSchedule } from "../src/lib/waste.ts";
 
 const localities = readLocalities();
 const locality = (slug: string) => localities.find(config => config.slug === slug)!;
@@ -128,6 +128,36 @@ test("Nowa Schodnia keeps distinct street schedules and Jedlice keeps its own bu
   assert.equal(bulky(locality("jedlice").waste.schedules[0]), "2026-05-13");
   assert.equal(bulky(locality("szczedrzyk").waste.schedules[0]), "2026-05-15");
   assert.equal(currentSchedules(schedules, "2027-01-01").length, 0);
+});
+
+test("locality configuration rejects impossible dates and duplicate pickup days", () => {
+  const config = structuredClone(locality("szczedrzyk"));
+  const { collections } = config.waste.schedules[0];
+  collections.push({ date: "2026-02-30", fractions: ["mixed"] });
+  assert.throws(() => checkLocality(JSON.stringify(config), "szczedrzyk.yaml"), /must match format "date"/);
+
+  collections.pop();
+  collections.push(collections[0]);
+  assert.throws(() => checkLocality(JSON.stringify(config), "szczedrzyk.yaml"), /powtarzające się daty/);
+});
+
+test("upcoming Szczedrzyk collections match the verified schedule", () => {
+  const schedule = locality("szczedrzyk").waste.schedules[0];
+  assert.deepEqual(upcomingCollections(schedule, "2026-10-14").slice(0, 4), [
+    { date: "2026-10-22", fractions: ["glass"] },
+    { date: "2026-10-23", fractions: ["bio"] },
+    { date: "2026-10-27", fractions: ["mixed"] },
+    { date: "2026-11-05", fractions: ["packaging", "paper"] },
+  ]);
+  assert.deepEqual(upcomingCollections(schedule, "2026-12-31"), [{ date: "2026-12-31", fractions: ["packaging", "paper"] }]);
+  assert.deepEqual(upcomingCollections(schedule, "2027-01-01"), []);
+});
+
+test("waste dates use the Polish calendar in winter and summer", () => {
+  assert.equal(polishDay(new Date("2026-10-21T22:01:00Z")), "2026-10-22");
+  assert.equal(polishDay(new Date("2026-12-30T23:01:00Z")), "2026-12-31");
+  assert.equal(relativeDay("2026-10-25", "2026-10-24"), "Jutro");
+  assert.equal(relativeDay("2026-10-22", "2026-10-22"), "Dzisiaj");
 });
 
 test("the week keeps every collection on days six and seven for both waste areas", () => {

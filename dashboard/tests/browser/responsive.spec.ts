@@ -157,7 +157,6 @@ for (const locality of localities) {
     }
     await checkFooter(page, locality);
 
-    // Expose the warning text, chart tables and air quality scale for layout checks.
     for (const disclosure of await page.locator("#root main details > summary").all()) await disclosure.click();
     await expect(page.locator(".aq-legend-row")).toHaveCount(locality.air.sensors.length ? 7 : 0);
     await expect(page.locator(".air-forecast tbody tr")).toHaveCount(locality.air.sensors.length ? 25 : 0);
