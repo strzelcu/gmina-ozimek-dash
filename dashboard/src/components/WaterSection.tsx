@@ -3,6 +3,7 @@ import { ExternalLink, Waves } from "lucide-react";
 import { hydroUrl, type Result, type WaterReading } from "../../scripts/lib/sources.ts";
 import { distanceKm, distanceLabel, type Gauge, type Locality } from "../lib/locality";
 import { riversWithWaterLevels, type MeasuredWaterLevel } from "../lib/water";
+import { waterHistoryStorageKey } from "../lib/locality-storage";
 
 const day = 86400000;
 const stamp = new Intl.DateTimeFormat("pl-PL", {
@@ -63,7 +64,7 @@ function GaugeCard({ gauge, row, history, distance }: { gauge: Gauge; row: Measu
 }
 
 export default function WaterSection({ locality, result }: { locality: Locality; result: Result<"water"> }) {
-  const historyKey = `ozimek-test-river-history-v1:${locality.slug}`;
+  const historyKey = waterHistoryStorageKey(locality.slug);
   const [history, setHistory] = useState(() => readHistory(historyKey));
   const data = result.data;
   useEffect(() => {

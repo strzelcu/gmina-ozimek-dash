@@ -1,20 +1,9 @@
 import { loadSource, type DataSource, type Reading, type Result } from "../../scripts/lib/sources.ts";
 import type { Locality } from "./locality.ts";
+import { validReading } from "./reading-validation.ts";
+import { forgetStoredData, sourceStorageKey } from "./locality-storage.ts";
 
 const memory = new Map<string, unknown>();
-const storageKey = (locality: Locality, type: DataSource) => `ozimek-test-v1:${locality.slug}:${type}`;
-
-function valid<T extends DataSource>(type: T, data: any): data is Reading<T> {
-  const age = Date.now() - Date.parse(data?.sourceFetchedAt);
-  if (!Number.isFinite(age) || age < -60000) return false;
-  if (type === "weather") {
-    return age < 6 * 3600000 && data.current && Array.isArray(data.daily?.time) && Array.isArray(data.hourly?.time);
-  }
-  if (age >= 7 * 86400000) return false;
-  if (type === "warnings") return Array.isArray(data.warnings) && Array.isArray(data.failed);
-  if (type === "water") return Array.isArray(data.stations);
-  return data.stations && typeof data.stations === "object" && !Array.isArray(data.stations) && Array.isArray(data.failed);
-}
 
 function remember<T extends DataSource>(key: string, data: Reading<T>) {
   memory.set(key, data);
@@ -22,16 +11,18 @@ function remember<T extends DataSource>(key: string, data: Reading<T>) {
 }
 
 export function cachedData<T extends DataSource>(locality: Locality, type: T): Reading<T> | null {
-  const key = storageKey(locality, type);
+  const key = sourceStorageKey(locality.slug, type);
   const inMemory = memory.get(key);
-  if (valid(type, inMemory)) return inMemory;
+  if (validReading(type, inMemory)) return inMemory;
   try {
     const value = JSON.parse(localStorage.getItem(key) || "null");
-    if (valid(type, value)) {
+    if (validReading(type, value)) {
       memory.set(key, value);
       return value;
     }
   } catch { /* Storage can be disabled or damaged. */ }
+  memory.delete(key);
+  forgetStoredData(key);
   return null;
 }
 
@@ -42,14 +33,15 @@ async function publishedData<T extends DataSource>(locality: Locality, type: T):
     });
     if (!response.ok) return null;
     const data = await response.json();
-    return valid(type, data) ? data : null;
+    return validReading(type, data) ? data : null;
   } catch { return null; }
 }
 
 export async function refreshData<T extends DataSource>(locality: Locality, type: T): Promise<Result<T>> {
-  const key = storageKey(locality, type);
+  const key = sourceStorageKey(locality.slug, type);
   const oldPromise = cachedData(locality, type) ?? publishedData(locality, type);
-  const [live, old] = await Promise.all([loadSource(locality, type).catch(() => null), oldPromise]);
+  const [loaded, old] = await Promise.all([loadSource(locality, type).catch(() => null), oldPromise]);
+  const live = validReading(type, loaded) ? loaded : null;
   if (!live) {
     if (old) remember(key, old);
     return { data: type === "weather" && old ? { ...old, stale: true } : old, loading: false, error: true };

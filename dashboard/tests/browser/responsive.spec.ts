@@ -158,7 +158,7 @@ for (const locality of localities) {
     await checkFooter(page, locality);
 
     // Expose the warning text, chart tables and air quality scale for layout checks.
-    for (const disclosure of await page.locator("main details > summary").all()) await disclosure.click();
+    for (const disclosure of await page.locator("#root main details > summary").all()) await disclosure.click();
     await expect(page.locator(".aq-legend-row")).toHaveCount(locality.air.sensors.length ? 7 : 0);
     await expect(page.locator(".air-forecast tbody tr")).toHaveCount(locality.air.sensors.length ? 25 : 0);
     await expect(page.locator('[aria-labelledby="sun-title"] tbody tr').first()).toBeVisible();
@@ -256,15 +256,20 @@ test("części wsi są pod tytułem już podczas ładowania dashboardu", async (
   });
   try {
     await page.goto(`${locality.slug}/`, { waitUntil: "domcontentloaded" });
-    await expect(page.getByText("Wczytywanie dashboardu…", { exact: true })).toBeVisible();
-    const parts = page.locator(".locality-title h1 + .locality-parts");
+    const fallback = page.locator("#static-fallback");
+    await expect(fallback).toBeVisible();
+    const parts = fallback.locator("h1 + .static-locality-parts");
     await expect(parts).toBeVisible();
     await expect(parts).toHaveText(names);
-    for (const width of [320, 1440]) await checkLayout(page, width);
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await fallback.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    }
   } finally {
     chunk.resolve();
   }
   await expect(page.locator(".locality-heading h1 + .locality-parts")).toHaveText(names);
+  await expect(page.locator("#static-fallback")).toBeHidden();
 });
 
 test("pobieranie dwóch kalendarzy Nowej Schodni i wygasanie harmonogramów", async ({ page }) => {

@@ -209,6 +209,7 @@ body { font-size: var(--dashboard-text-body); line-height: 1.5; }
 }
 .card .card-note { margin: var(--dashboard-space-md) 0; }
 .card .section-message { margin: 0 0 var(--dashboard-space-md); }
+.section-recovery { padding: var(--dashboard-card-padding); margin-block: var(--dashboard-space-md); }
 .card .error-note { margin: var(--dashboard-space-md) 0; padding: var(--dashboard-space-md); }
 .card .section-meta { font-size: var(--dashboard-text-meta); margin: var(--dashboard-space-md) 0 0; }
 .card-foot, .weather-foot, .card .card-foot, .card .weather-foot {

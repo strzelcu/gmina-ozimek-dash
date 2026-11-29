@@ -22,7 +22,7 @@ export function layoutTime(locality: Locality) {
   return collection ? Date.parse(`${collection.date}T06:00:00Z`) - 7 * day : start;
 }
 
-function forecast(now: number, currentTemperature = -0.4) {
+export function forecast(now: number, currentTemperature = -0.4) {
   const midnight = Math.floor(now / day) * day;
   const hours = Array.from({ length: 48 }, (_, index) => (midnight + index * hour) / 1000);
   const days = Array.from({ length: 5 }, (_, index) => (midnight + index * day) / 1000);

@@ -1,21 +1,51 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useLayoutEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import localities from "virtual:ozimek-localities";
 import Directory from "./Directory";
-import Header from "./Header";
-import LocalityTitle from "./components/LocalityTitle";
+import { RecoveryBoundary } from "./components/RecoveryBoundary";
+import { clearLocalityData } from "./lib/locality-storage";
 import "./globals.css";
 
 const Dashboard = lazy(() => import("./Dashboard"));
 const base = import.meta.env.BASE_URL;
 const slug = location.pathname.startsWith(base) ? location.pathname.slice(base.length).replace(/\/$/, "") : "";
 const locality = localities.find(locality => locality.slug === slug);
-const loading = locality && <><Header /><main>
-  <LocalityTitle locality={locality} />
-  <p role="status">Wczytywanie dashboardu…</p>
-</main></>;
+function InteractiveView({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => {
+    const fallback = document.getElementById("static-fallback");
+    if (!fallback) return;
+    fallback.hidden = true;
+    return () => { fallback.hidden = false; };
+  }, []);
+  return children;
+}
+
+function StartupRecovery() {
+  useLayoutEffect(() => {
+    const status = document.getElementById("dashboard-status");
+    if (status) status.textContent = "Nie udało się wczytać dashboardu. Możesz skorzystać z widoku podstawowego.";
+  }, []);
+
+  function reset() {
+    if (locality) clearLocalityData(locality.slug);
+    const retry = document.getElementById("dashboard-retry");
+    if (retry) retry.click();
+    else location.reload();
+  }
+
+  return locality && <aside className="startup-recovery">
+    <button type="button" onClick={reset}>Wyczyść dane tej miejscowości i spróbuj ponownie</button>
+  </aside>;
+}
 
 if (locality) document.title = `${locality.name} · Dashboard miejscowości`;
-createRoot(document.getElementById("root")!).render(locality
-  ? <Suspense fallback={loading}><Dashboard locality={locality} /></Suspense>
-  : <Directory localities={localities} />);
+const root = document.getElementById("root");
+if (root) createRoot(root).render(
+  <RecoveryBoundary fallback={<StartupRecovery />}>
+    <Suspense fallback={null}>
+      <InteractiveView>
+        {locality ? <Dashboard locality={locality} /> : <Directory localities={localities} />}
+      </InteractiveView>
+    </Suspense>
+  </RecoveryBoundary>,
+);
