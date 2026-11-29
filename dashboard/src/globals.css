@@ -100,7 +100,6 @@ main,.topbar-inner,main>*,.dashboard-grid>*,.current-weather-column>*,.water-gri
 
 @media(min-width:641px) and (max-width:1100px){section[aria-labelledby="pollen-title"] .environment-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}section[aria-labelledby="pollen-title"] .environment-metrics>div{min-width:0}section[aria-labelledby="pollen-title"] .environment-metrics strong{white-space:nowrap;font-size:clamp(1.2rem,2.7vw,1.75rem)}section[aria-labelledby="pollen-title"] .environment-metrics small{font-size:.7rem}}
 
-/* Desktop layout; tablet and phone retain their existing arrangement. */
 @media(min-width:1101px){
  .air-chart{max-width:none}
  .weather-group .current-weather-column{display:contents}
@@ -159,7 +158,6 @@ footer p{font-size:.8125rem}
 
 .waste-section{margin-top:24px;padding:24px}.waste-next{display:flex;justify-content:space-between;align-items:center;gap:20px;background:#eff5fa;border-radius:10px;padding:18px;margin-bottom:20px}.waste-next h3{margin:8px 0 4px;font-size:1.2rem}.waste-reminder{max-width:300px;color:#496b85;font-size:.875rem}.waste-fractions{list-style:none;padding:0;margin:0 0 20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.waste-fractions li{display:flex;gap:10px;padding:14px;background:#f8fafc;border:1px solid var(--border);border-radius:9px;min-width:0}.waste-fractions li div{display:flex;flex-direction:column;gap:4px;min-width:0}.waste-fractions time,.waste-fractions li div>span{font-size:.875rem;color:#526b80}.waste-fraction-icon{flex:0 0 1.1rem;font-size:.875rem;text-align:center}@media(max-width:900px){.waste-fractions{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.waste-section{padding:clamp(14px,4vw,22px);margin-top:18px}.waste-next{align-items:flex-start;flex-direction:column;gap:12px}.waste-fractions{grid-template-columns:1fr}.waste-reminder{max-width:none}}
 
-/* Shared typography and spacing across dashboard sections. */
 :root {
   --dashboard-text-meta: .8125rem;
   --dashboard-text-small: .875rem;
