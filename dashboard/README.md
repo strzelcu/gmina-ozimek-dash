@@ -27,7 +27,7 @@ Po kompilacji uruchom `npm run test:calendars --prefix dashboard`, aby zaimporto
 
 ## Widok podstawowy i odzyskiwanie
 
-Widok podstawowy zawiera listę miejscowości, harmonogramy, odnośniki do plików `.ics`, dane PSZOK i źródła. Działa także przy wyłączonym JavaScript. Pozostaje widoczny do uruchomienia aplikacji i wraca w razie błędu całego dashboardu. Link „Spróbuj ponownie” pobiera stronę ponownie. Po błędzie aplikacji można też wyczyścić zapisane dane bieżącej miejscowości.
+Podczas uruchamiania katalog i dashboardy pokazują wskaźnik ładowania stylowany w HTML. Pierwszy render aplikacji zastępuje go docelową stroną. Błąd uruchomienia lub upływ 8 sekund odsłania widok podstawowy. Zawiera listę miejscowości, harmonogramy, odnośniki do plików `.ics`, dane PSZOK i źródła. Przy wyłączonym JavaScript pojawia się od razu. Link „Spróbuj ponownie” pobiera stronę ponownie. Po błędzie aplikacji można też wyczyścić zapisane dane bieżącej miejscowości.
 
 Aplikacja sprawdza strukturę i daty odczytów przed użyciem danych z API, opublikowanych kopii i pamięci przeglądarki. Wyjątki w renderowaniu mają komunikat oraz przycisk ponowienia w danej sekcji. [Scenariusze testów awarii](tests/browser/recovery.spec.ts)
 

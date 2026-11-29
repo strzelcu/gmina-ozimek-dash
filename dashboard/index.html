@@ -7,6 +7,33 @@
     <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
     <title>Gmina Ozimek · Dashboardy miejscowości</title>
     <style>
+      #dashboard-loading {
+        display: none;
+        position: fixed;
+        inset: 0;
+        place-content: center;
+        place-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background: #f1f5f9;
+        color: #16304a;
+        font: 1rem/1.5 Arial, Helvetica, sans-serif;
+        text-align: center;
+      }
+      [data-dashboard-loading] #dashboard-loading { display: grid; }
+      [data-dashboard-loading] #static-fallback { display: none; }
+      #dashboard-loading::before {
+        content: "";
+        width: 2rem;
+        height: 2rem;
+        border: .2rem solid #b4c9db;
+        border-top-color: #155581;
+        border-radius: 50%;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #dashboard-loading::before { animation: dashboard-spin .8s linear infinite; }
+      }
+      @keyframes dashboard-spin { to { transform: rotate(1turn); } }
       .static-fallback { max-width: 44rem; margin: 0 auto; padding: 1.25rem; color: #16304a; line-height: 1.5; overflow-wrap: anywhere; }
       .static-fallback[hidden] { display: none; }
       .static-fallback h1, .static-fallback h2, .static-fallback h3 { line-height: 1.25; }
@@ -19,8 +46,39 @@
       .startup-recovery { max-width: 44rem; margin: 0 auto; padding: 1rem 1.25rem 0; }
       .startup-recovery button { padding: .5rem .75rem; border: 1px solid #adc4d5; border-radius: 6px; color: #155581; background: #fff; font: inherit; cursor: pointer; }
     </style>
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const showPage = () => html.removeAttribute("data-dashboard-loading");
+        const timeout = window.setTimeout(finishLoading, 8000);
+
+        function finishLoading() {
+          window.clearTimeout(timeout);
+          window.removeEventListener("error", onScriptError, true);
+          window.removeEventListener("unhandledrejection", finishLoading);
+          window.removeEventListener("dashboard:startup-finished", finishLoading);
+          // A module can stall DOMContentLoaded even after the HTML has been parsed.
+          if (document.readyState === "loading") {
+            document.addEventListener("readystatechange", showPage, { once: true });
+          } else {
+            showPage();
+          }
+        }
+
+        function onScriptError(event) {
+          const target = event.target;
+          if (target === window || (target instanceof HTMLScriptElement && target.type === "module")) finishLoading();
+        }
+
+        window.addEventListener("error", onScriptError, true);
+        window.addEventListener("unhandledrejection", finishLoading);
+        window.addEventListener("dashboard:startup-finished", finishLoading);
+        html.setAttribute("data-dashboard-loading", "");
+      })();
+    </script>
   </head>
   <body>
+    <div id="dashboard-loading" role="status">Wczytywanie strony…</div>
     <div id="root"></div>
     <main id="static-fallback" class="static-fallback">
       <!-- dashboard-fallback:start -->

@@ -1,21 +1,25 @@
 import { lazy, Suspense, useLayoutEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import localities from "virtual:ozimek-localities";
-import Directory from "./Directory";
 import { RecoveryBoundary } from "./components/RecoveryBoundary";
 import { clearLocalityData } from "./lib/locality-storage";
-import "./globals.css";
 
 const Dashboard = lazy(() => import("./Dashboard"));
+const Directory = lazy(() => import("./Directory"));
 const base = import.meta.env.BASE_URL;
 const slug = location.pathname.startsWith(base) ? location.pathname.slice(base.length).replace(/\/$/, "") : "";
 const locality = localities.find(locality => locality.slug === slug);
+
+function finishStartup() {
+  window.dispatchEvent(new Event("dashboard:startup-finished"));
+}
+
 function InteractiveView({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const fallback = document.getElementById("static-fallback");
-    if (!fallback) return;
-    fallback.hidden = true;
-    return () => { fallback.hidden = false; };
+    if (fallback) fallback.hidden = true;
+    finishStartup();
+    return () => { if (fallback) fallback.hidden = false; };
   }, []);
   return children;
 }
@@ -24,6 +28,7 @@ function StartupRecovery() {
   useLayoutEffect(() => {
     const status = document.getElementById("dashboard-status");
     if (status) status.textContent = "Nie udało się wczytać dashboardu. Możesz skorzystać z widoku podstawowego.";
+    finishStartup();
   }, []);
 
   function reset() {

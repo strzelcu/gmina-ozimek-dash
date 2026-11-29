@@ -2,6 +2,7 @@ import { Building2, House } from "lucide-react";
 import type { Locality } from "./lib/locality";
 import Header from "./Header";
 import DashboardFooter from "./components/DashboardFooter";
+import "./globals.css";
 
 const localityKinds = {
   city: { icon: Building2, label: "Miasto" },
