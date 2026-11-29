@@ -8,29 +8,30 @@ The dashboards run without visitor analytics or activity tracking. The browser s
 
 | Path | Purpose |
 | --- | --- |
+| `dashboard/` | Application and its npm package |
 | `dashboard/localities/` | One YAML configuration per locality |
+| `dashboard/pszok.yaml` | Municipal recycling centre details |
 | `dashboard/src/` | Shared catalogue, dashboard and footer components |
-| `dashboard/tests/` | Locality checks and Playwright tests |
+| `dashboard/scripts/` | Configuration checks, data snapshots and static build |
+| `dashboard/tests/` | Unit, calendar import and browser tests |
 | `dashboard/skills/ozimek-dashboard/` | Instructions, schema and example for adding a locality |
-| `redirect/index.html` | Redirect to the published Szczedrzyk dashboard |
-| `src/` | Source of the original standalone Szczedrzyk page |
+| `redirect/index.html` | Shared redirect for the old Szczedrzyk URLs |
 
 ## Local development
 
 Run these commands with Node.js 24 from the repository root.
 
 ```sh
-npm ci
 npm ci --prefix dashboard
 npm run check --prefix dashboard
 npm run build --prefix dashboard
 npm run preview --prefix dashboard
 ```
 
-The preview uses `/gmina-ozimek/` by default. Set `DASHBOARD_BASE_PATH` to use a different prefix for the build, preview and browser tests. Run `npm run data --prefix dashboard` to fetch optional starting data for local development. [Dashboard guide and test commands](dashboard/README.md) · [Instructions for adding a locality](dashboard/skills/ozimek-dashboard/SKILL.md)
+Open `http://localhost:4173/gmina-ozimek/` to preview the built catalogue and locality pages. Run `npm run data --prefix dashboard` before the build to include optional data snapshots. [Dashboard guide and test commands](dashboard/README.md) · [Instructions for adding a locality](dashboard/skills/ozimek-dashboard/SKILL.md)
 
 ## Publishing
 
-The Pages workflow in `strzelcu/strzelcu.github.io` builds a pinned commit from `strzelcu/gmina-ozimek-dash` and publishes the catalogue at `/gmina-ozimek/`. To release a new version, update the pinned commit in a pull request to the hosting repository. YAML validation, unit tests and Playwright must pass before publication. Revert the hosting commit to roll back a release. [Production workflow](https://github.com/strzelcu/strzelcu.github.io/blob/main/.github/workflows/pages.yml)
+The Pages workflow in `strzelcu/strzelcu.github.io` builds a pinned source commit and publishes the catalogue at `/gmina-ozimek/`. To release a new version, update the pinned commit in a pull request to the hosting repository. Configuration validation, unit tests, calendar imports and Playwright checks must pass before publication. Revert the hosting release commit to restore the previous version and its build settings. [Production workflow](https://github.com/strzelcu/strzelcu.github.io/blob/main/.github/workflows/pages.yml)
 
 The hosting workflow serves `/szczedrzyk/` as a redirect to the published Szczedrzyk dashboard. This repository runs the same checks and publishes that redirect at its own Pages address, `/gmina-ozimek-dash/`. The canonical catalogue and locality URLs use `/gmina-ozimek/`. [Source repository workflow](.github/workflows/pages.yml)

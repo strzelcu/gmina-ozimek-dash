@@ -7,15 +7,15 @@ Katalog obejmuje Ozimek i 13 sołectw. Każdy plik `localities/*.yaml` opisuje k
 Uruchom polecenia z katalogu głównego repozytorium, używając Node.js 24.
 
 ```sh
-npm ci
 npm ci --prefix dashboard
 npm run check --prefix dashboard
-npm run data --prefix dashboard
 npm run build --prefix dashboard
 npm run preview --prefix dashboard
 ```
 
-Domyślny adres podglądu kończy się na `/gmina-ozimek/`. Ustaw `DASHBOARD_BASE_PATH`, aby sprawdzić inną ścieżkę. Użyj tej samej wartości przy kompilacji, podglądzie i testach. Krok `data` jest opcjonalny podczas pracy lokalnej. Zapisuje dane startowe w `dashboard/public/data/`. Przeglądarka odświeża dane podczas otwierania strony, co godzinę i przy użyciu przycisku odświeżania. Każda sekcja ma własny stan błędu, a pamięć podręczna używa identyfikatora miejscowości.
+Podgląd używa adresu `http://localhost:4173/gmina-ozimek/`. Kompilacja zapisuje katalog, strony miejscowości i kalendarze w `dashboard/dist/`. Przy innym prefiksie ustaw tę samą wartość `DASHBOARD_BASE_PATH` podczas kompilacji, podglądu i testów.
+
+Opcjonalne `npm run data --prefix dashboard` pobiera migawki do `dashboard/public/data/`. Uruchom to polecenie przed kompilacją, aby dołączyć migawki do paczki. Migawki i wynik kompilacji są generowane lokalnie i przez GitHub Actions. Przeglądarka odświeża dane przy otwarciu strony, co godzinę i po kliknięciu przycisku odświeżania. Pamięć podręczna jest osobna dla każdej miejscowości.
 
 Dashboardy działają bez analityki i śledzenia odwiedzin. Przeglądarka zachowuje lokalnie dane źródłowe, w tym prognozy, ostrzeżenia i odczyty, aby móc je wyświetlić przy chwilowym braku połączenia. [Zgłoszenia w repozytorium](https://github.com/strzelcu/gmina-ozimek-dash/issues)
 
@@ -31,7 +31,11 @@ Podczas uruchamiania katalog i dashboardy pokazują wskaźnik ładowania stylowa
 
 Aplikacja sprawdza strukturę i daty odczytów przed użyciem danych z API, opublikowanych kopii i pamięci przeglądarki. Wyjątki w renderowaniu mają komunikat oraz przycisk ponowienia w danej sekcji. [Scenariusze testów awarii](tests/browser/recovery.spec.ts)
 
-## Testy układu
+## Testy
+
+`npm run check --prefix dashboard` sprawdza schematy YAML, dane PSZOK, przekierowanie do Szczedrzyka i testy jednostkowe aktualnej aplikacji. Testy sprawdzają też zachowanie zasobów z wcześniejszych wydań.
+
+### Układ i działanie w przeglądarce
 
 ```sh
 npm exec --prefix dashboard -- playwright install --only-shell chromium
@@ -53,18 +57,20 @@ Playwright sprawdza katalog i wszystkie strony miejscowości w Chromium przy 42 
 | 1100 → 1101 px | Sześć metryk pogody trafia do jednego wiersza. |
 | 1150 → 1151 px | Trzy wodowskazy mieszczą się w jednym wierszu. |
 
-GitHub Actions uruchamia te testy także w pull requestach do `main`. Jeśli test układu zakończy się błędem, w artefaktach przebiegu znajdziesz zrzuty ekranu i ślady Playwright.
+GitHub Actions uruchamia te testy także w pull requestach do `main`. Przy błędzie testu artefakty przebiegu zawierają zrzuty ekranu i ślady Playwright.
 
 ## Źródła
 
 - **Geolokacja.** Pogoda, słońce, prognoza pylenia i odległości używają punktu z PRNG. Adres rekordu PRNG i kod SIMC są w YAML. [PRNG](https://www.geoportal.gov.pl/pl/dane/panstwowy-rejestr-nazw-geograficznych-prng/) · [Open-Meteo](https://open-meteo.com/)
-- **Powietrze.** Dashboard pokazuje wszystkie potwierdzone czujniki danej miejscowości. Gdy miejscowość nie ma własnych czujników, wyświetla trzy najbliższe potwierdzone urządzenia. Odległość liczona jest od punktu PRNG do współrzędnych czujnika. Brak odczytu i dane starsze od sześciu godzin są oznaczone przy urządzeniu. [Gmina Ozimek](https://ozimek.pl/#:~:text=Jako%C5%9B%C4%87%20powietrza%20w%20Gminie%20Ozimek) · [Syngeos](https://panel.syngeos.pl/) · [GIOŚ](https://powietrze.gios.gov.pl/pjp/current) · [Sensor.Community](https://maps.sensor.community/)
+- **Powietrze.** Dashboard pokazuje wszystkie potwierdzone czujniki danej miejscowości. Gdy miejscowość nie ma własnych czujników, wyświetla do trzech najbliższych urządzeń z etykietą „Spoza miejscowości”. Odległość liczona jest od punktu PRNG do współrzędnych czujnika. Brak odczytu i dane starsze od sześciu godzin są oznaczone przy urządzeniu. Bieżące pomiary pochodzą z Syngeos. Na stronie gminy panel pomiarów otwiera przycisk „Jakość powietrza”. [Gmina Ozimek](https://ozimek.pl/) · [Syngeos](https://panel.syngeos.pl/)
 - **Wody.** Odległość do cieku jest liczona od punktu miejscowości do najbliższego odcinka osi cieku w MPHP. Kafelek pokazuje przypisane wodowskazy IMGW z odczytem stanu wody i datą pomiaru. Starsze odczyty mają osobne oznaczenie. Ostrzeżenia są filtrowane według powiatu i zlewni. [MPHP](https://dane.gov.pl/pl/dataset/2167%2Cmapa-podzialu-hydrograficznego) · [IMGW](https://danepubliczne.imgw.pl/api/data/hydro/format/html)
 - **Odpady.** Terminy dla zabudowy jednorodzinnej pochodzą z dziesięciu gminnych PDF-ów na 2026 r. Nowa Schodnia ma dwa harmonogramy z osobnym zakresem dla ul. Skrajnej. Kafelek u góry pokazuje wszystkie zweryfikowane odbiory od dziś do siódmego dnia włącznie. [Harmonogramy gminy](https://ozimek.pl/50229-ochrona-srodowiska-50229/32282-harmonogram-wywozu-odpadow-32282.html)
 - **PSZOK.** Osobny kafelek w sekcji „Wywóz odpadów” pokazuje dane punktu w Antoniowie dla wszystkich miejscowości gminy. Nazwa gminy w pliku `pszok.yaml` odpowiada polu `municipality` w konfiguracjach miejscowości. [Konfiguracja PSZOK](pszok.yaml) · [Zasady i godziny PGKiM](https://pgkim.ozimek.pl/9-gospodarka-komunalna/61-pszok.html)
 
 ## Publikacja i wycofanie
 
-Workflow głównej witryny `strzelcu/strzelcu.github.io` buduje wskazany commit `strzelcu/gmina-ozimek-dash`, dołącza `dashboard/dist/` jako `out/gmina-ozimek/` i publikuje przekierowanie z `/szczedrzyk/`. Paczka produkcyjna zachowuje JS, CSS i pliki `.ics` z poprzedniego wydania. Czas zachowania zasobów wynosi godzinę od przygotowania paczki. Testy przeglądarkowe sprawdzają gotową paczkę oraz uruchomienie poprzedniego HTML z zachowanych zasobów. Błąd sprawdzenia zatrzymuje wdrożenie.
+Workflow głównej witryny `strzelcu/strzelcu.github.io` buduje wskazany commit `strzelcu/gmina-ozimek-dash`, dołącza `dashboard/dist/` jako `out/gmina-ozimek/` i publikuje przekierowanie z `/szczedrzyk/`. To repozytorium publikuje ten sam plik `redirect/index.html` pod `/gmina-ozimek-dash/`.
 
-Aby wydać kolejną wersję, zaktualizuj SHA źródła w workflow głównej witryny. Przy cofaniu zmian zachowaj zgodność wersji skryptów z workflow. [Workflow głównej witryny](https://github.com/strzelcu/strzelcu.github.io/blob/main/.github/workflows/pages.yml)
+Paczka produkcyjna zachowuje JS, CSS i pliki `.ics` z poprzedniego wydania przez godzinę od przygotowania paczki. Testy przeglądarkowe sprawdzają paczkę oraz uruchomienie poprzedniego HTML z zachowanych zasobów. Błąd sprawdzenia zatrzymuje wdrożenie.
+
+Po scaleniu zmian w tym repozytorium zaktualizuj SHA źródła w pull requeście do głównej witryny. Po udanym `deploy` sprawdź katalog, dashboard miejscowości i przekierowanie. Aby przywrócić poprzednie wydanie wraz z jego konfiguracją kompilacji, cofnij commit publikacji w głównej witrynie. [Workflow źródłowy](../.github/workflows/pages.yml) · [Workflow głównej witryny](https://github.com/strzelcu/strzelcu.github.io/blob/main/.github/workflows/pages.yml)
