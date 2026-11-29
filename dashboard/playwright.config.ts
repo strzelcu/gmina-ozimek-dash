@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 import { dashboardBasePath } from "./scripts/dashboard-path.mjs";
 
 const baseURL = `http://127.0.0.1:4173${dashboardBasePath}`;
+const preview = "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort";
 
 export default defineConfig({
   testDir: "./tests/browser",
@@ -17,7 +18,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+    command: process.env.DASHBOARD_PREVIEW_DIR ? `${preview} --outDir "$DASHBOARD_PREVIEW_DIR"` : preview,
     url: baseURL,
     reuseExistingServer: false,
   },

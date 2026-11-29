@@ -6,9 +6,38 @@
     <meta name="description" content="Pogoda, jakość powietrza, stany wód i terminy odbioru odpadów dla miejscowości gminy Ozimek." />
     <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
     <title>Gmina Ozimek · Dashboardy miejscowości</title>
+    <style>
+      .static-fallback { max-width: 44rem; margin: 0 auto; padding: 1.25rem; color: #16304a; line-height: 1.5; overflow-wrap: anywhere; }
+      .static-fallback[hidden] { display: none; }
+      .static-fallback h1, .static-fallback h2, .static-fallback h3 { line-height: 1.25; }
+      .static-fallback h2 { margin-top: 1.5rem; }
+      .static-fallback a { color: #155581; text-decoration: underline; }
+      .static-fallback nav, .static-fallback-actions { display: flex; gap: .5rem 1rem; flex-wrap: wrap; }
+      .static-fallback nav ul, .static-fallback ul { margin: .5rem 0; padding-inline-start: 1.5rem; }
+      .static-fallback summary { cursor: pointer; margin-top: .5rem; }
+      .static-fallback footer { border-top: 1px solid #dce5ee; margin-top: 1.5rem; padding-top: .75rem; font-size: .875rem; }
+      .startup-recovery { max-width: 44rem; margin: 0 auto; padding: 1rem 1.25rem 0; }
+      .startup-recovery button { padding: .5rem .75rem; border: 1px solid #adc4d5; border-radius: 6px; color: #155581; background: #fff; font: inherit; cursor: pointer; }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <main id="static-fallback" class="static-fallback">
+      <!-- dashboard-fallback:start -->
+      <h1>Dashboardy miejscowości</h1>
+      <p>Wczytywanie dashboardu…</p>
+      <!-- dashboard-fallback:end -->
+    </main>
+    <script>
+      document.getElementById("dashboard-retry")?.addEventListener("click", function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        var retry = new URL(this.href);
+        retry.searchParams.set("retry", Date.now());
+        retry.hash = location.hash;
+        event.preventDefault();
+        location.assign(retry.href);
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
