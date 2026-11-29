@@ -25,6 +25,12 @@ Kompilacja generuje plik `.ics` z pełnym harmonogramem YAML dla danej miejscowo
 
 Po kompilacji uruchom `npm run test:calendars --prefix dashboard`, aby zaimportować wszystkie pliki w kliencie `khal` i porównać zapisane wydarzenia z YAML. Klient `khal` może być dostępny w `PATH` lub pod ścieżką wskazaną zmienną `KHAL_BIN`. GitHub Actions sprawdza import i układ przed wdrożeniem.
 
+## Widok podstawowy i odzyskiwanie
+
+Widok podstawowy zawiera listę miejscowości, harmonogramy, odnośniki do plików `.ics`, dane PSZOK i źródła. Działa także przy wyłączonym JavaScript. Pozostaje widoczny do uruchomienia aplikacji i wraca w razie błędu całego dashboardu. Link „Spróbuj ponownie” pobiera stronę ponownie. Po błędzie aplikacji można też wyczyścić zapisane dane bieżącej miejscowości.
+
+Aplikacja sprawdza strukturę i daty odczytów przed użyciem danych z API, opublikowanych kopii i pamięci przeglądarki. Wyjątki w renderowaniu mają komunikat oraz przycisk ponowienia w danej sekcji. [Scenariusze testów awarii](tests/browser/recovery.spec.ts)
+
 ## Testy układu
 
 ```sh
@@ -59,4 +65,6 @@ GitHub Actions uruchamia te testy także w pull requestach do `main`. Jeśli tes
 
 ## Publikacja i wycofanie
 
-Workflow głównej witryny `strzelcu/strzelcu.github.io` buduje wskazany commit `strzelcu/gmina-ozimek-dash`, dołącza `dashboard/dist/` jako `out/gmina-ozimek/` i publikuje przekierowanie z `/szczedrzyk/`. Błąd walidacji, testów jednostkowych lub testów układu blokuje wdrożenie. Aby wydać kolejną wersję lub ją cofnąć, zaktualizuj SHA źródła w workflow głównej witryny albo cofnij commit zmieniający tę wartość. [Workflow głównej witryny](https://github.com/strzelcu/strzelcu.github.io/blob/main/.github/workflows/pages.yml)
+Workflow głównej witryny `strzelcu/strzelcu.github.io` buduje wskazany commit `strzelcu/gmina-ozimek-dash`, dołącza `dashboard/dist/` jako `out/gmina-ozimek/` i publikuje przekierowanie z `/szczedrzyk/`. Paczka produkcyjna zachowuje JS, CSS i pliki `.ics` z poprzedniego wydania. Czas zachowania zasobów wynosi godzinę od przygotowania paczki. Testy przeglądarkowe sprawdzają gotową paczkę oraz uruchomienie poprzedniego HTML z zachowanych zasobów. Błąd sprawdzenia zatrzymuje wdrożenie.
+
+Aby wydać kolejną wersję, zaktualizuj SHA źródła w workflow głównej witryny. Przy cofaniu zmian zachowaj zgodność wersji skryptów z workflow. [Workflow głównej witryny](https://github.com/strzelcu/strzelcu.github.io/blob/main/.github/workflows/pages.yml)
