@@ -245,31 +245,26 @@ test("minus ma odstęp od cyfr w kafelku aktualnych warunków", async ({ page })
   }
 });
 
-test("części wsi są pod tytułem już podczas ładowania dashboardu", async ({ page }) => {
+test("części wsi są pod tytułem także w widoku podstawowym", async ({ page }) => {
   const locality = localities.find(entry => entry.slug === "krasiejow")!;
   const names = locality.parts!.join(", ");
-  const chunk = Promise.withResolvers<void>();
+  const dashboardModule = /\/assets\/Dashboard-[\w-]+\.js$/;
   await mockSources(page, locality);
-  await page.route(/\/assets\/Dashboard-[^/]+\.js$/, async route => {
-    await chunk.promise;
-    await route.continue();
-  });
-  try {
-    await page.goto(`${locality.slug}/`, { waitUntil: "domcontentloaded" });
-    const fallback = page.locator("#static-fallback");
-    await expect(fallback).toBeVisible();
-    const parts = fallback.locator("h1 + .static-locality-parts");
-    await expect(parts).toBeVisible();
-    await expect(parts).toHaveText(names);
-    for (const width of [320, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(await fallback.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-    }
-  } finally {
-    chunk.resolve();
+  await page.route(dashboardModule, route => route.abort("failed"));
+  await page.goto(`${locality.slug}/`);
+  const fallback = page.locator("#static-fallback");
+  await expect(fallback).toBeVisible();
+  const parts = fallback.locator("h1 + .static-locality-parts");
+  await expect(parts).toBeVisible();
+  await expect(parts).toHaveText(names);
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await fallback.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
   }
+  await page.unroute(dashboardModule);
+  await fallback.getByRole("link", { name: "Spróbuj ponownie" }).click();
   await expect(page.locator(".locality-heading h1 + .locality-parts")).toHaveText(names);
-  await expect(page.locator("#static-fallback")).toBeHidden();
+  await expect(fallback).toBeHidden();
 });
 
 test("pobieranie dwóch kalendarzy Nowej Schodni i wygasanie harmonogramów", async ({ page }) => {

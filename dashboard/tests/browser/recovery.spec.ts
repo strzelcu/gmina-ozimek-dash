@@ -14,10 +14,23 @@ const observedAt = now - 20 * 60_000;
 const weatherPayload = forecast(now);
 weatherPayload.current.time = observedAt / 1000;
 const weather = { ...normalizeWeather(weatherPayload), sourceFetchedAt: new Date(now).toISOString() };
+const entryScript = /\/assets\/index-[\w-]+\.js$/;
+const dashboardModule = /\/assets\/Dashboard-[\w-]+\.js$/;
+const styles = /\/assets\/[^/]+\.css$/;
+
+async function expectLoading(page: Page) {
+  const loading = page.locator("#dashboard-loading");
+  await expect(loading).toBeVisible();
+  await expect(loading).toHaveText("Wczytywanie strony…");
+  await expect(page.locator("#static-fallback")).toBeHidden();
+  await expect(page.locator("#root")).toBeEmpty();
+  return loading;
+}
 
 async function expectBasicLocality(page: Page) {
   const fallback = page.locator("#static-fallback");
   await expect(fallback).toBeVisible();
+  await expect(page.locator("#dashboard-loading")).toBeHidden();
   await expect(fallback.getByRole("heading", { level: 1, name: locality.name })).toBeVisible();
   await expect(fallback.getByRole("link", { name: "Wszystkie miejscowości" })).toBeVisible();
   await expect(fallback.getByRole("link", { name: "Wykaz gminy" })).toHaveAttribute("href", locality.waste.sourceUrl);
@@ -29,6 +42,7 @@ async function expectBasicLocality(page: Page) {
 async function expectInteractive(page: Page) {
   await expect(page.locator("#root .daily-summary")).toBeVisible();
   await expect(page.locator("#static-fallback")).toBeHidden();
+  await expect(page.locator("#dashboard-loading")).toBeHidden();
   await expect(page.locator("#waste-details").getByRole("link", { name: "Pobierz harmonogram (.ics)" })).toBeVisible();
 }
 
@@ -37,6 +51,7 @@ test.describe("bez JavaScriptu", () => {
 
   test("katalog prowadzi do podstawowego dashboardu z terminami i działającym pobieraniem", async ({ page }) => {
     await page.goto("./");
+    await expect(page.locator("#dashboard-loading")).toBeHidden();
     const navigation = page.getByRole("navigation", { name: "Miejscowości gminy Ozimek" });
     await expect(navigation.getByRole("link")).toHaveCount(localities.length);
     await navigation.getByRole("link", { name: locality.name, exact: true }).click();
@@ -56,14 +71,103 @@ test.describe("bez JavaScriptu", () => {
   });
 });
 
+test("ładowanie skryptu katalogu pokazuje animację do pierwszego renderu", async ({ page }) => {
+  const script = Promise.withResolvers<void>();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route(entryScript, async route => {
+    await script.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto("./", { waitUntil: "commit" });
+    const loading = await expectLoading(page);
+    expect(await loading.evaluate(node => getComputedStyle(node, "::before").animationName)).toBe("dashboard-spin");
+  } finally {
+    script.resolve();
+  }
+  await expect(page.locator("#root .directory-grid a")).toHaveCount(localities.length);
+  await expect(page.locator("#dashboard-loading")).toBeHidden();
+  await expect(page.locator("#static-fallback")).toBeHidden();
+});
+
+for (const [label, resource] of [["modułu", dashboardModule], ["arkusza stylów", styles]] as const) {
+  test(`w trakcie ładowania ${label} dashboardu widać tylko wskaźnik`, async ({ page }) => {
+    const download = Promise.withResolvers<void>();
+    await mockSources(page, locality);
+    await page.route(resource, async route => {
+      await download.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto(path, { waitUntil: "commit" });
+      const loading = await expectLoading(page);
+      expect(await loading.evaluate(node => getComputedStyle(node, "::before").animationName)).toBe("none");
+      const screenshot = await loading.screenshot();
+      const background = await loading.evaluate(async (node, encoded) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${encoded}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+        return { painted: `rgb(${red}, ${green}, ${blue})`, expected: getComputedStyle(node).backgroundColor };
+      }, screenshot.toString("base64"));
+      expect(background.painted).toBe(background.expected);
+    } finally {
+      download.resolve();
+    }
+    await expectInteractive(page);
+  });
+}
+
+test("zawieszony skrypt startowy po ośmiu sekundach odsłania działający widok podstawowy", async ({ page }) => {
+  const script = Promise.withResolvers<void>();
+  await mockSources(page, locality);
+  await page.clock.install({ time: now });
+  await page.route(entryScript, async route => {
+    await script.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto(path, { waitUntil: "commit" });
+    await expectLoading(page);
+    await page.clock.fastForward(8_000);
+    const fallback = await expectBasicLocality(page);
+    await fallback.getByText("Terminy odbioru", { exact: true }).click();
+    await expect(fallback.locator("details li time").first()).toBeVisible();
+  } finally {
+    script.resolve();
+  }
+  await expectInteractive(page);
+});
+
 test("niedostępny skrypt startowy zostawia treść i pozwala ponowić wczytanie", async ({ page }) => {
   await mockSources(page, locality);
-  await page.route(/\/assets\/index-[\w-]+\.js$/, route => route.abort("failed"), { times: 1 });
+  await page.route(entryScript, route => route.abort("failed"), { times: 1 });
   await page.goto(path);
   const fallback = await expectBasicLocality(page);
   await expect(page.locator("#root")).toBeEmpty();
   await fallback.getByRole("link", { name: "Spróbuj ponownie" }).click();
   await expectInteractive(page);
+});
+
+test("wyjątek skryptu startowego od razu odsłania widok podstawowy", async ({ page }) => {
+  await page.route(entryScript, route => route.fulfill({
+    contentType: "text/javascript",
+    body: 'throw new Error("Symulowany wyjątek skryptu startowego");',
+  }));
+  await page.goto(path);
+  await expectBasicLocality(page);
+  await expect(page.locator("#root")).toBeEmpty();
+});
+
+test("błąd pobrania arkusza stylów odsłania widok podstawowy", async ({ page }) => {
+  await page.route(styles, route => route.abort("failed"));
+  await page.goto(path);
+  const fallback = await expectBasicLocality(page);
+  await expect(fallback.getByRole("status")).toHaveText(/Nie udało się wczytać dashboardu/);
 });
 
 test("błąd modułu pozwala wyczyścić dane tej miejscowości i ponowić wczytanie", async ({ page }) => {
@@ -75,11 +179,12 @@ test("błąd modułu pozwala wyczyścić dane tej miejscowości i ponowić wczyt
     localStorage.setItem("inną-funkcja", "inna strona");
     sessionStorage.setItem("recovery-test-seeded", "1");
   }, { key: weatherKey });
-  await page.route(/\/assets\/Dashboard-[\w-]+\.js$/, route => route.fulfill({ status: 404 }), { times: 1 });
+  await page.route(dashboardModule, route => route.fulfill({ status: 404 }));
   await page.goto(path);
   const fallback = await expectBasicLocality(page);
   await expect(fallback.getByRole("status")).toHaveText(/Nie udało się wczytać dashboardu/);
   expect(await page.evaluate(key => localStorage.getItem(key), weatherKey)).toBe("dane do usunięcia");
+  await page.unroute(dashboardModule);
   await page.getByRole("button", { name: "Wyczyść dane tej miejscowości i spróbuj ponownie" }).click();
   await expectInteractive(page);
   expect(await page.evaluate(key => ({

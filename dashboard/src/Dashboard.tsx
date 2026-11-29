@@ -17,6 +17,7 @@ import { relativeDay, wasteScheduleWeeks } from "./lib/waste";
 import { distanceLabel, rankedSensors, type Locality } from "./lib/locality";
 import { formatTemperature } from "./lib/temperature";
 import type { DataSource, Result } from "../scripts/lib/sources.ts";
+import "./globals.css";
 
 const empty = { data: null, loading: true, error: false };
 const number = (v: any, decimals = 0) => v === null || v === undefined || !Number.isFinite(Number(v)) ? "—" : Number(v).toLocaleString("pl-PL", { maximumFractionDigits: decimals });
