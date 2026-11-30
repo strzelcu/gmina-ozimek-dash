@@ -35,3 +35,9 @@ Open `http://localhost:4173/gmina-ozimek/` to preview the built catalogue and lo
 The Pages workflow in `strzelcu/strzelcu.github.io` builds a pinned source commit and publishes the catalogue at `/gmina-ozimek/`. To release a new version, update the pinned commit in a pull request to the hosting repository. Configuration validation, unit tests, calendar imports and Playwright checks must pass before publication. Revert the hosting release commit to restore the previous version and its build settings. [Production workflow](https://github.com/strzelcu/strzelcu.github.io/blob/main/.github/workflows/pages.yml)
 
 The hosting workflow serves `/szczedrzyk/` as a redirect to the published Szczedrzyk dashboard. This repository runs the same checks and publishes that redirect at its own Pages address, `/gmina-ozimek-dash/`. The canonical catalogue and locality URLs use `/gmina-ozimek/`. [Source repository workflow](.github/workflows/pages.yml)
+
+## License
+
+The dashboard project is licensed under the MIT License. [License text](LICENSE)
+
+The bundled shadcn stylesheet is distributed with its own license notice. [shadcn license notice](dashboard/src/vendor/shadcn-tailwind-4.13.0.LICENSE.md)
