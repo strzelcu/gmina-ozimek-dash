@@ -30,6 +30,8 @@ export function WastePickupFractions({ pickupFractions }: { pickupFractions: rea
 function Schedule({ week, today }: { week: WasteWeek; today: string }) {
   const { schedule, active, collections: reminders } = week;
   const upcoming = upcomingCollections(schedule, today);
+  const weeklyFractions = new Set(reminders.flatMap(entry => entry.fractions));
+  const remainingFractions = (Object.keys(fractions) as Fraction[]).filter(fraction => !weeklyFractions.has(fraction));
   return <article className="waste-subsection">
     <div className="section-heading waste-area">
       <h3>Rejon {schedule.region} · {schedule.coverage}</h3>
@@ -44,7 +46,7 @@ function Schedule({ week, today }: { week: WasteWeek; today: string }) {
       </div></div>)}
       {!reminders.length && <p className="section-message">Brak wywozów w ciągu najbliższych 7 dni.</p>}
     </>}
-    {active && <ul className="waste-fractions">{(Object.keys(fractions) as Fraction[]).map(fraction => {
+    {active && remainingFractions.length > 0 && <ul className="waste-fractions">{remainingFractions.map(fraction => {
       const entry = upcoming.find(item => item.fractions.includes(fraction));
       return <li key={fraction}><span className="waste-fraction-icon" aria-hidden="true">{fractionEmoji[fraction]}</span><div>
         <strong>{fractions[fraction]}</strong>
