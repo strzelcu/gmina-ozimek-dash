@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { readLocalities, readPszok } from "../../scripts/localities.mjs";
 import { wasteCalendar } from "../../scripts/waste-calendar.mjs";
 import { rankedSensors, type Locality } from "../../src/lib/locality.ts";
-import { fractionEmoji, wasteFractionLabel } from "../../src/lib/waste.ts";
+import { fractionEmoji, wasteFractionLabel, type Fraction } from "../../src/lib/waste.ts";
 import { checkLayout, widths } from "./layout.ts";
 import { mockSources } from "./sources.ts";
 
@@ -130,10 +130,11 @@ for (const locality of localities) {
     const date = (offset: number) => new Date(now + offset * 86_400_000).toISOString().slice(0, 10);
     const today = date(0);
     const last = date(7);
-    const schedules = locality.waste.schedules.filter(schedule => today >= schedule.validFrom && today <= schedule.validUntil);
     const byDate = (a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date);
-    const pickups = locality.waste.schedules.flatMap(schedule => schedule.collections
-      .filter(entry => today <= entry.date && entry.date <= last)
+    const weeklyPickups = locality.waste.schedules.map(schedule => ({
+      schedule, entries: schedule.collections.filter(entry => today <= entry.date && entry.date <= last),
+    }));
+    const pickups = weeklyPickups.flatMap(({ entries }) => entries
       .map(entry => ({ date: entry.date, fractions: entry.fractions.map(wasteFractionLabel) }))).sort(byDate);
     for (const selector of [".summary-waste > ul > li", ".waste-next"]) {
       const displayed = await page.locator(selector).evaluateAll(cards => cards.map(card => ({
@@ -143,8 +144,13 @@ for (const locality of localities) {
       expect(displayed.sort(byDate)).toEqual(pickups);
     }
     await expect(page.getByRole("link", { name: "Wykaz gminy", exact: true })).toHaveAttribute("href", locality.waste.sourceUrl);
-    await expect(page.locator(".waste-fractions > li")).toHaveCount(6 * schedules.length);
-    await expect(page.locator(".waste-fraction-icon")).toHaveText(schedules.flatMap(() => Object.values(fractionEmoji)));
+    const remainingIcons = weeklyPickups.filter(({ schedule }) => today >= schedule.validFrom && today <= schedule.validUntil)
+      .flatMap(({ entries }) => {
+        const scheduled = new Set(entries.flatMap(entry => entry.fractions));
+        return (Object.keys(fractionEmoji) as Fraction[]).filter(fraction => !scheduled.has(fraction)).map(fraction => fractionEmoji[fraction]);
+      });
+    await expect(page.locator(".waste-fractions > li")).toHaveCount(remainingIcons.length);
+    await expect(page.locator(".waste-fraction-icon")).toHaveText(remainingIcons);
     const downloads = locality.waste.schedules.filter(schedule => today <= schedule.validUntil);
     const calendar = page.locator(".waste-calendars");
     await expect(calendar.getByRole("link", { name: "Pobierz harmonogram (.ics)" })).toHaveCount(downloads.length);
@@ -264,6 +270,40 @@ test("części wsi są pod tytułem także w widoku podstawowym", async ({ page 
   await fallback.getByRole("link", { name: "Spróbuj ponownie" }).click();
   await expect(page.locator(".locality-heading h1 + .locality-parts")).toHaveText(names);
   await expect(fallback).toBeHidden();
+});
+
+test("najbliższe odbiory w Szczedrzyku nie powtarzają się w kafelkach", async ({ page }) => {
+  const locality = localities.find(entry => entry.slug === "szczedrzyk")!;
+  await page.setViewportSize({ width: 390, height: 900 });
+  await mockSources(page, locality, { offline: true });
+  await page.clock.setFixedTime(new Date("2026-12-03T23:03:00Z"));
+  await openDashboard(page, locality);
+
+  const week = page.locator("#waste-details .waste-next");
+  await expect(week.locator("time")).toHaveText(["piątek, 4 grudnia", "wtorek, 8 grudnia"]);
+  await expect(week.locator(".waste-pickup-fractions > li")).toHaveText(["🟤 Bioodpady", "⚫ Zmieszane"]);
+  const cards = page.locator("#waste-details .waste-fractions > li");
+  await expect(cards.locator("strong")).toHaveText(["Metale i tworzywa sztuczne", "Papier", "Szkło", "Wielkogabarytowe"]);
+  await expect(cards.filter({ hasText: "Szkło" }).locator("time")).toHaveAttribute("datetime", "2026-12-17");
+});
+
+test("odbiór w jednym rejonie Nowej Schodni pozostawia późniejszy termin w drugim", async ({ page }) => {
+  const locality = localities.find(entry => entry.slug === "nowa-schodnia")!;
+  await mockSources(page, locality, { offline: true });
+  await page.clock.setFixedTime(new Date("2026-12-02T08:00:00Z"));
+  await openDashboard(page, locality);
+
+  const areas = page.locator("#waste-details .waste-subsection");
+  const skrajna = areas.filter({ has: page.getByRole("heading", { name: /^Rejon 1 ·/ }) });
+  const otherStreets = areas.filter({ has: page.getByRole("heading", { name: /^Rejon 8 ·/ }) });
+  await expect(skrajna.locator(".waste-next .waste-pickup-fractions > li")).toHaveText([
+    "🟡 Metale i tworzywa sztuczne", "🔵 Papier", "⚫ Zmieszane",
+  ]);
+  await expect(skrajna.locator(".waste-fractions strong")).toHaveText(["Szkło", "Bioodpady", "Wielkogabarytowe"]);
+  await expect(otherStreets.locator(".waste-next .waste-pickup-fractions > li")).toHaveText(["🟤 Bioodpady", "⚫ Zmieszane"]);
+  const cards = otherStreets.locator(".waste-fractions > li");
+  await expect(cards.locator("strong")).toHaveText(["Metale i tworzywa sztuczne", "Papier", "Szkło", "Wielkogabarytowe"]);
+  await expect(cards.filter({ hasText: "Papier" }).locator("time")).toHaveAttribute("datetime", "2026-12-21");
 });
 
 test("pobieranie dwóch kalendarzy Nowej Schodni i wygasanie harmonogramów", async ({ page }) => {
