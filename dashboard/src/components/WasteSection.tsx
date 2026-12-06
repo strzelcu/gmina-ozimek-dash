@@ -27,14 +27,17 @@ export function WastePickupFractions({ pickupFractions }: { pickupFractions: rea
   </ul>;
 }
 
-function Schedule({ week, today }: { week: WasteWeek; today: string }) {
+function Schedule({ week, today, calendarLabelId, showCoverage }: {
+  week: WasteWeek; today: string; calendarLabelId?: string; showCoverage: boolean;
+}) {
   const { schedule, active, collections: reminders } = week;
   const upcoming = upcomingCollections(schedule, today);
   const weeklyFractions = new Set(reminders.flatMap(entry => entry.fractions));
   const remainingFractions = (Object.keys(fractions) as Fraction[]).filter(fraction => !weeklyFractions.has(fraction));
-  return <article className="waste-subsection">
+  const heading = calendarLabelId ? schedule.coverage : `Rejon ${schedule.region} · ${schedule.coverage}`;
+  return <article className="waste-subsection" aria-labelledby={calendarLabelId}>
     <div className="section-heading waste-area">
-      <h3>Rejon {schedule.region} · {schedule.coverage}</h3>
+      {(!calendarLabelId || showCoverage) && <h3>{heading}</h3>}
       <a className="source-link" href={schedule.sourceUrl} target="_blank" rel="noreferrer">Harmonogram gminy (PDF)<ExternalLink size={12} aria-hidden="true" /></a>
     </div>
     {(active || reminders.length > 0) && <>
@@ -60,7 +63,8 @@ function Schedule({ week, today }: { week: WasteWeek; today: string }) {
 
 export default function WasteSection({ waste, today, weeks }: { waste: Locality["waste"]; today: string; weeks: WasteWeek[] }) {
   const visible = weeks.length ? weeks : waste.schedules.map(schedule => ({ schedule, active: false, collections: [] }));
-  const calendars = waste.schedules.filter(schedule => schedule.calendarFile && today <= schedule.validUntil);
+  const calendars = new Map(waste.schedules.filter(schedule => schedule.calendarFile && today <= schedule.validUntil)
+    .map((schedule, index) => [schedule, `waste-calendar-${index + 1}`] as const));
   return <section id="waste-details" className="card waste-section" aria-labelledby="waste-title">
     <div className="section-heading"><h2 id="waste-title"><Trash2 size={20} aria-hidden="true" />Wywóz odpadów</h2>
       <a className="source-link" href={waste.sourceUrl} target="_blank" rel="noreferrer">Wykaz gminy<ExternalLink size={12} aria-hidden="true" /></a>
@@ -68,13 +72,12 @@ export default function WasteSection({ waste, today, weeks }: { waste: Locality[
     <p className="section-context">Zabudowa jednorodzinna</p>
     {!weeks.length && <p className="error-note" role="status">Brak aktualnego harmonogramu w dashboardzie. Sprawdź wykaz gminy.</p>}
     {weeks.length > 0 && <p className="waste-reminder">Wystaw pojemniki lub worki do <strong>6:00 rano</strong> w dniu odbioru.</p>}
-    {calendars.length > 0 && <div className="waste-calendars">
+    {calendars.size > 0 && <div className="waste-calendars">
       <ul className="waste-downloads">
-        {calendars.map((schedule, index) => {
-          const labelId = `waste-calendar-${index + 1}`;
-          return <li className="waste-download" key={schedule.calendarFile}>
+        {Array.from(calendars, ([schedule, labelId]) => (
+          <li className="waste-download" key={schedule.calendarFile}>
             <div id={labelId}>
-              <strong>Rejon {schedule.region} · {schedule.coverage}</strong>
+              <h3>Rejon {schedule.region} · {schedule.coverage}</h3>
               <p>{shortDate(schedule.validFrom)} – {shortDate(schedule.validUntil)} · Wersja z {shortDate(schedule.verifiedAt)}</p>
             </div>
             <Button asChild variant="outline">
@@ -82,12 +85,13 @@ export default function WasteSection({ waste, today, weeks }: { waste: Locality[
                 <Download size={16} aria-hidden="true" />Pobierz harmonogram (.ics)
               </a>
             </Button>
-          </li>;
-        })}
+          </li>
+        ))}
       </ul>
     </div>}
     {visible.map(week => <Schedule
       key={`${week.schedule.region}:${week.schedule.coverage}:${week.schedule.validFrom}`} week={week} today={today}
+      calendarLabelId={calendars.get(week.schedule)} showCoverage={visible.length > 1}
     />)}
     {waste.pszok && <PszokCard point={waste.pszok} />}
   </section>;

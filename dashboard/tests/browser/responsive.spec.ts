@@ -153,8 +153,11 @@ for (const locality of localities) {
     await expect(page.locator(".waste-fraction-icon")).toHaveText(remainingIcons);
     const downloads = locality.waste.schedules.filter(schedule => today <= schedule.validUntil);
     const calendar = page.locator(".waste-calendars");
+    const calendarLabels = downloads.map(schedule => `Rejon ${schedule.region} · ${schedule.coverage}`);
     await expect(calendar.getByRole("link", { name: "Pobierz harmonogram (.ics)" })).toHaveCount(downloads.length);
-    await expect(calendar.locator(".waste-download strong")).toHaveText(downloads.map(schedule => `Rejon ${schedule.region} · ${schedule.coverage}`));
+    await expect(calendar.locator(".waste-download h3")).toHaveText(calendarLabels);
+    const details = page.locator("#waste-details .waste-subsection");
+    for (const label of calendarLabels) await expect(details.getByRole("heading", { name: label, exact: true })).toHaveCount(0);
     await expect(page.getByText("Jak zaimportować harmonogram?", { exact: true })).toHaveCount(0);
     await checkPszok(page, locality);
     if (!locality.waste.schedules.length) {
@@ -294,8 +297,8 @@ test("odbiór w jednym rejonie Nowej Schodni pozostawia późniejszy termin w dr
   await openDashboard(page, locality);
 
   const areas = page.locator("#waste-details .waste-subsection");
-  const skrajna = areas.filter({ has: page.getByRole("heading", { name: /^Rejon 1 ·/ }) });
-  const otherStreets = areas.filter({ has: page.getByRole("heading", { name: /^Rejon 8 ·/ }) });
+  const skrajna = areas.filter({ has: page.getByRole("heading", { name: "Tylko ul. Skrajna", exact: true }) });
+  const otherStreets = areas.filter({ has: page.getByRole("heading", { name: "Wszystkie ulice poza ul. Skrajną", exact: true }) });
   await expect(skrajna.locator(".waste-next .waste-pickup-fractions > li")).toHaveText([
     "🟡 Metale i tworzywa sztuczne", "🔵 Papier", "⚫ Zmieszane",
   ]);
@@ -329,6 +332,9 @@ test("pobieranie dwóch kalendarzy Nowej Schodni i wygasanie harmonogramów", as
   await page.reload();
   await expect(page.getByText("Brak aktualnego harmonogramu w dashboardzie. Sprawdź wykaz gminy.")).toBeVisible();
   await expect(calendar).toHaveCount(0);
+  await expect(page.locator("#waste-details .waste-area h3")).toHaveText(
+    locality.waste.schedules.map(schedule => `Rejon ${schedule.region} · ${schedule.coverage}`),
+  );
   await expect(page.locator("#waste-details .waste-pszok")).toBeVisible();
 });
 
