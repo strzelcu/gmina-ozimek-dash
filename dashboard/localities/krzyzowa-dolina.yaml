@@ -217,3 +217,51 @@ waste:
           fractions: [packaging, paper]
         - date: '2026-12-29'
           fractions: [mixed]
+    - region: '3'
+      coverage: Krzyżowa Dolina
+      housing: single-family
+      validFrom: '2027-01-01'
+      validUntil: '2027-04-30'
+      verifiedAt: '2026-12-21'
+      sourceUrl: https://ozimek.pl/static/img/k01/DRO%20KH%20odpady/harmonogram_I_IV_2027/Rejon-3-Krzyzowa-Dolina.pdf
+      collections:
+        - date: '2027-01-04'
+          fractions: [glass]
+        - date: '2027-01-05'
+          fractions: [bio]
+        - date: '2027-01-07'
+          fractions: [mixed]
+        - date: '2027-01-20'
+          fractions: [mixed, packaging]
+        - date: '2027-02-01'
+          fractions: [bio]
+        - date: '2027-02-02'
+          fractions: [paper]
+        - date: '2027-02-03'
+          fractions: [mixed]
+        - date: '2027-02-17'
+          fractions: [mixed, packaging]
+        - date: '2027-02-25'
+          fractions: [glass]
+        - date: '2027-03-01'
+          fractions: [bio]
+        - date: '2027-03-03'
+          fractions: [mixed]
+        - date: '2027-03-17'
+          fractions: [mixed, packaging]
+        - date: '2027-03-30'
+          fractions: [bio]
+        - date: '2027-03-31'
+          fractions: [paper]
+        - date: '2027-04-01'
+          fractions: [mixed]
+        - date: '2027-04-12'
+          fractions: [bio]
+        - date: '2027-04-14'
+          fractions: [mixed, packaging]
+        - date: '2027-04-22'
+          fractions: [glass]
+        - date: '2027-04-26'
+          fractions: [bio]
+        - date: '2027-04-28'
+          fractions: [mixed]

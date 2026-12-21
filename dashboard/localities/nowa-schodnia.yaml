@@ -328,3 +328,97 @@ waste:
           fractions: [mixed]
         - date: '2026-12-31'
           fractions: [glass]
+    - region: '1'
+      coverage: Tylko ul. Skrajna
+      housing: single-family
+      validFrom: '2027-01-01'
+      validUntil: '2027-04-30'
+      verifiedAt: '2026-12-21'
+      sourceUrl: https://ozimek.pl/static/img/k01/DRO%20KH%20odpady/harmonogram_I_IV_2027/Rejon-1-Ozimek-Mnichus-Nowa-Schodnia-tylko-ul.-Skrajna.pdf
+      collections:
+        - date: '2027-01-09'
+          fractions: [mixed]
+        - date: '2027-01-11'
+          fractions: [bio]
+        - date: '2027-01-22'
+          fractions: [mixed, packaging, paper]
+        - date: '2027-02-05'
+          fractions: [mixed]
+        - date: '2027-02-08'
+          fractions: [bio]
+        - date: '2027-02-19'
+          fractions: [mixed, packaging]
+        - date: '2027-02-25'
+          fractions: [glass]
+        - date: '2027-03-05'
+          fractions: [mixed]
+        - date: '2027-03-08'
+          fractions: [bio]
+        - date: '2027-03-19'
+          fractions: [mixed, packaging, paper]
+        - date: '2027-04-03'
+          fractions: [mixed]
+        - date: '2027-04-05'
+          fractions: [bio]
+        - date: '2027-04-16'
+          fractions: [mixed, packaging]
+        - date: '2027-04-19'
+          fractions: [bio]
+        - date: '2027-04-22'
+          fractions: [glass]
+        - date: '2027-04-30'
+          fractions: [mixed]
+    - region: '11'
+      coverage: Wszystkie ulice poza ul. Skrajną
+      housing: single-family
+      validFrom: '2027-01-01'
+      validUntil: '2027-04-30'
+      verifiedAt: '2026-12-21'
+      sourceUrl: https://ozimek.pl/static/img/k01/DRO%20KH%20odpady/harmonogram_I_IV_2027/Rejon-11-Nowa-Schodnia-bez-ul.-Skrajnej.pdf
+      collections:
+        - date: '2027-01-05'
+          fractions: [bio]
+        - date: '2027-01-09'
+          fractions: [mixed]
+        - date: '2027-01-20'
+          fractions: [packaging]
+        - date: '2027-01-22'
+          fractions: [mixed]
+        - date: '2027-01-26'
+          fractions: [paper]
+        - date: '2027-02-01'
+          fractions: [bio]
+        - date: '2027-02-05'
+          fractions: [mixed]
+        - date: '2027-02-17'
+          fractions: [packaging]
+        - date: '2027-02-19'
+          fractions: [mixed]
+        - date: '2027-02-25'
+          fractions: [glass]
+        - date: '2027-03-01'
+          fractions: [bio]
+        - date: '2027-03-05'
+          fractions: [mixed]
+        - date: '2027-03-17'
+          fractions: [packaging]
+        - date: '2027-03-19'
+          fractions: [mixed]
+        - date: '2027-03-23'
+          fractions: [paper]
+        - date: '2027-03-30'
+          fractions: [bio]
+        - date: '2027-04-03'
+          fractions: [mixed]
+        - date: '2027-04-12'
+          fractions: [bio]
+        - date: '2027-04-14'
+          fractions: [packaging]
+        - date: '2027-04-16'
+          fractions: [mixed]
+        - date: '2027-04-22'
+          fractions: [glass]
+        - date: '2027-04-26'
+          fractions: [bio]
+        - date: '2027-04-30'
+          fractions: [mixed]
