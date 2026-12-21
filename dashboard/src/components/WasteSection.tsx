@@ -27,13 +27,12 @@ export function WastePickupFractions({ pickupFractions }: { pickupFractions: rea
   </ul>;
 }
 
-function Schedule({ week, today, calendarLabelId, showCoverage }: {
-  week: WasteWeek; today: string; calendarLabelId?: string; showCoverage: boolean;
+function Schedule({ week, today, calendarLabelId, showCoverage, weeklyFractions }: {
+  week: WasteWeek; today: string; calendarLabelId?: string; showCoverage: boolean; weeklyFractions?: ReadonlySet<Fraction>;
 }) {
   const { schedule, active, collections: reminders } = week;
   const upcoming = upcomingCollections(schedule, today);
-  const weeklyFractions = new Set(reminders.flatMap(entry => entry.fractions));
-  const remainingFractions = (Object.keys(fractions) as Fraction[]).filter(fraction => !weeklyFractions.has(fraction));
+  const remainingFractions = (Object.keys(fractions) as Fraction[]).filter(fraction => !weeklyFractions?.has(fraction));
   const heading = calendarLabelId ? schedule.coverage : `Rejon ${schedule.region} · ${schedule.coverage}`;
   return <article className="waste-subsection" aria-labelledby={calendarLabelId}>
     <div className="section-heading waste-area">
@@ -63,6 +62,13 @@ function Schedule({ week, today, calendarLabelId, showCoverage }: {
 
 export default function WasteSection({ waste, today, weeks }: { waste: Locality["waste"]; today: string; weeks: WasteWeek[] }) {
   const visible = weeks.length ? weeks : waste.schedules.map(schedule => ({ schedule, active: false, collections: [] }));
+  const showCoverage = new Set(visible.map(({ schedule }) => schedule.coverage)).size > 1;
+  const weeklyFractionsByCoverage = new Map<string, Set<Fraction>>();
+  for (const { schedule, collections } of weeks) {
+    const shown = weeklyFractionsByCoverage.get(schedule.coverage) ?? new Set<Fraction>();
+    for (const { fractions: pickup } of collections) pickup.forEach(fraction => shown.add(fraction));
+    weeklyFractionsByCoverage.set(schedule.coverage, shown);
+  }
   const calendars = new Map(waste.schedules.filter(schedule => schedule.calendarFile && today <= schedule.validUntil)
     .map((schedule, index) => [schedule, `waste-calendar-${index + 1}`] as const));
   return <section id="waste-details" className="card waste-section" aria-labelledby="waste-title">
@@ -91,7 +97,8 @@ export default function WasteSection({ waste, today, weeks }: { waste: Locality[
     </div>}
     {visible.map(week => <Schedule
       key={`${week.schedule.region}:${week.schedule.coverage}:${week.schedule.validFrom}`} week={week} today={today}
-      calendarLabelId={calendars.get(week.schedule)} showCoverage={visible.length > 1}
+      calendarLabelId={calendars.get(week.schedule)} showCoverage={showCoverage}
+      weeklyFractions={weeklyFractionsByCoverage.get(week.schedule.coverage)}
     />)}
     {waste.pszok && <PszokCard point={waste.pszok} />}
   </section>;

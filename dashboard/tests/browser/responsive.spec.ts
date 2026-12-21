@@ -317,8 +317,14 @@ test("na przełomie roku w Szczedrzyku widać odbiory z obu harmonogramów", asy
 
   const dates = ["czwartek, 31 grudnia", "poniedziałek, 4 stycznia", "wtorek, 5 stycznia"];
   await expect(page.locator(".summary-waste > ul > li time")).toHaveText(dates);
-  await expect(page.locator("#waste-details .waste-next time")).toHaveText(dates);
+  const week = page.locator("#waste-details .waste-next");
+  await expect(week.locator("time")).toHaveText(dates);
+  await expect(week.locator(".waste-pickup-fractions > li")).toHaveText([
+    "🟡 Metale i tworzywa sztuczne", "🔵 Papier", "🟤 Bioodpady", "⚫ Zmieszane",
+  ]);
   await expect(page.locator(".waste-calendars a[download]")).toHaveCount(2);
+  await expect(page.locator("#waste-details .waste-fractions strong")).toHaveText(["Szkło", "Wielkogabarytowe"]);
+  await expect(page.locator("#waste-details .waste-subsection h3")).toHaveCount(0);
 });
 
 test("pobieranie kalendarzy obu rejonów Nowej Schodni w 2027 r. i wygasanie harmonogramów", async ({ page }) => {
