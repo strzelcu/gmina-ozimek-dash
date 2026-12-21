@@ -33,7 +33,7 @@ export default defineConfig(({ command }) => {
             const point = points.get(locality.municipality);
             if (point) locality.waste.pszok = point;
             locality.waste.schedules = locality.waste.schedules.map(schedule => {
-              const { fileName, source } = wasteCalendar(locality, schedule);
+              const { fileName, source } = wasteCalendar(locality, schedule, point);
               if (command === "build") this.emitFile({ type: "asset", fileName, source });
               else calendarFiles.set(dashboardBasePath + fileName, source);
               return { ...schedule, calendarFile: fileName };

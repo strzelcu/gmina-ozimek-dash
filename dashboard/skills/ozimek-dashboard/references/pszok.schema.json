@@ -29,6 +29,11 @@
       "closed": { "$ref": "#/definitions/text" },
       "requirements": { "$ref": "#/definitions/text" },
       "accepted": { "$ref": "#/definitions/text" },
+      "calendarNotes": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "$ref": "#/definitions/text" }
+      },
       "sourceUrl": { "type": "string", "format": "https-url" }
     }
   },

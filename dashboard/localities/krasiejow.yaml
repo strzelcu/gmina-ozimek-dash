@@ -213,3 +213,55 @@ waste:
           fractions: [packaging, paper]
         - date: '2026-12-29'
           fractions: [mixed]
+    - region: '2'
+      coverage: Krasiejów
+      housing: single-family
+      validFrom: '2027-01-01'
+      validUntil: '2027-04-30'
+      verifiedAt: '2026-12-21'
+      sourceUrl: https://ozimek.pl/static/img/k01/DRO%20KH%20odpady/harmonogram_I_IV_2027/Rejon-2-Krasiejow.pdf
+      collections:
+        - date: '2027-01-04'
+          fractions: [bio]
+        - date: '2027-01-12'
+          fractions: [mixed]
+        - date: '2027-01-19'
+          fractions: [packaging]
+        - date: '2027-01-26'
+          fractions: [mixed]
+        - date: '2027-01-28'
+          fractions: [glass]
+        - date: '2027-02-01'
+          fractions: [bio]
+        - date: '2027-02-02'
+          fractions: [paper]
+        - date: '2027-02-09'
+          fractions: [mixed]
+        - date: '2027-02-16'
+          fractions: [packaging]
+        - date: '2027-02-23'
+          fractions: [mixed]
+        - date: '2027-03-01'
+          fractions: [bio]
+        - date: '2027-03-09'
+          fractions: [mixed]
+        - date: '2027-03-16'
+          fractions: [packaging]
+        - date: '2027-03-23'
+          fractions: [mixed]
+        - date: '2027-03-25'
+          fractions: [glass]
+        - date: '2027-03-30'
+          fractions: [bio]
+        - date: '2027-03-31'
+          fractions: [paper]
+        - date: '2027-04-06'
+          fractions: [mixed]
+        - date: '2027-04-12'
+          fractions: [bio]
+        - date: '2027-04-13'
+          fractions: [packaging]
+        - date: '2027-04-20'
+          fractions: [mixed]
+        - date: '2027-04-26'
+          fractions: [bio]

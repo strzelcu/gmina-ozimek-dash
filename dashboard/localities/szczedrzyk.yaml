@@ -198,3 +198,57 @@ waste:
           fractions: [mixed]
         - date: '2026-12-31'
           fractions: [packaging, paper]
+    - region: '7'
+      coverage: Szczedrzyk
+      housing: single-family
+      validFrom: '2027-01-01'
+      validUntil: '2027-04-30'
+      verifiedAt: '2026-12-21'
+      sourceUrl: https://ozimek.pl/static/img/k01/DRO%20KH%20odpady/harmonogram_I_IV_2027/Rejon-7-Szczedrzyk-Jedlice.pdf
+      collections:
+        - date: '2027-01-04'
+          fractions: [bio]
+        - date: '2027-01-05'
+          fractions: [mixed]
+        - date: '2027-01-19'
+          fractions: [mixed]
+        - date: '2027-01-28'
+          fractions: [packaging]
+        - date: '2027-01-29'
+          fractions: [bio]
+        - date: '2027-02-02'
+          fractions: [mixed]
+        - date: '2027-02-11'
+          fractions: [glass]
+        - date: '2027-02-16'
+          fractions: [mixed]
+        - date: '2027-02-23'
+          fractions: [paper]
+        - date: '2027-02-25'
+          fractions: [packaging]
+        - date: '2027-02-26'
+          fractions: [bio]
+        - date: '2027-03-02'
+          fractions: [mixed]
+        - date: '2027-03-16'
+          fractions: [mixed]
+        - date: '2027-03-25'
+          fractions: [packaging]
+        - date: '2027-03-26'
+          fractions: [bio]
+        - date: '2027-03-31'
+          fractions: [mixed]
+        - date: '2027-04-08'
+          fractions: [glass]
+        - date: '2027-04-09'
+          fractions: [bio]
+        - date: '2027-04-13'
+          fractions: [mixed]
+        - date: '2027-04-20'
+          fractions: [paper]
+        - date: '2027-04-22'
+          fractions: [packaging]
+        - date: '2027-04-23'
+          fractions: [bio]
+        - date: '2027-04-27'
+          fractions: [mixed]

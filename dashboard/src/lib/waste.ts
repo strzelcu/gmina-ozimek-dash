@@ -30,6 +30,7 @@ export type Pszok = {
   closed?: string;
   requirements: string;
   accepted: string;
+  calendarNotes?: string[];
   sourceUrl: string;
 };
 

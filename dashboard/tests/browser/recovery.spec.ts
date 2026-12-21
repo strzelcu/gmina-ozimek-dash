@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { readLocalities } from "../../scripts/localities.mjs";
+import { readLocalities, readPszok } from "../../scripts/localities.mjs";
 import { wasteCalendar } from "../../scripts/waste-calendar.mjs";
 import { normalizeWeather } from "../../scripts/lib/weather-data.ts";
 import { forecast, layoutTime, mockSources } from "./sources.ts";
@@ -43,7 +43,7 @@ async function expectInteractive(page: Page) {
   await expect(page.locator("#root .daily-summary")).toBeVisible();
   await expect(page.locator("#static-fallback")).toBeHidden();
   await expect(page.locator("#dashboard-loading")).toBeHidden();
-  await expect(page.locator("#waste-details").getByRole("link", { name: "Pobierz harmonogram (.ics)" })).toBeVisible();
+  await expect(page.locator("#waste-details").getByRole("link", { name: "Wykaz gminy" })).toBeVisible();
 }
 
 test.describe("bez JavaScriptu", () => {
@@ -56,16 +56,18 @@ test.describe("bez JavaScriptu", () => {
     await expect(navigation.getByRole("link")).toHaveCount(localities.length);
     await navigation.getByRole("link", { name: locality.name, exact: true }).click();
     const fallback = await expectBasicLocality(page);
-    await fallback.getByText("Terminy odbioru", { exact: true }).click();
-    const times = fallback.locator("details li time");
-    await expect(times).toHaveCount(locality.waste.schedules[0].collections.length);
-    await expect(times.first()).toBeVisible();
-
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      fallback.getByRole("link", { name: "Pobierz harmonogram (.ics)" }).click(),
-    ]);
-    expect(await readFile(await download.path(), "utf8")).toBe(wasteCalendar(locality, locality.waste.schedules[0]).source);
+    const point = readPszok().get(locality.municipality);
+    const downloads = fallback.getByRole("link", { name: "Pobierz harmonogram (.ics)" });
+    await expect(downloads).toHaveCount(locality.waste.schedules.length);
+    for (const [index, schedule] of locality.waste.schedules.entries()) {
+      const dates = fallback.locator("details").nth(index);
+      await dates.getByText("Terminy odbioru", { exact: true }).click();
+      const times = dates.locator("li time");
+      await expect(times).toHaveCount(schedule.collections.length);
+      await expect(times.first()).toBeVisible();
+      const [download] = await Promise.all([page.waitForEvent("download"), downloads.nth(index).click()]);
+      expect(await readFile(await download.path(), "utf8")).toBe(wasteCalendar(locality, schedule, point).source);
+    }
     await fallback.getByRole("link", { name: "Wszystkie miejscowości" }).click();
     await expect(navigation.getByRole("link")).toHaveCount(localities.length);
   });
@@ -135,8 +137,9 @@ test("zawieszony skrypt startowy po ośmiu sekundach odsłania działający wido
     await expectLoading(page);
     await page.clock.fastForward(8_000);
     const fallback = await expectBasicLocality(page);
-    await fallback.getByText("Terminy odbioru", { exact: true }).click();
-    await expect(fallback.locator("details li time").first()).toBeVisible();
+    const dates = fallback.locator("details").last();
+    await dates.getByText("Terminy odbioru", { exact: true }).click();
+    await expect(dates.locator("li time").first()).toBeVisible();
   } finally {
     script.resolve();
   }

@@ -35,13 +35,32 @@ function foldLine(line) {
 const fingerprint = text => createHash("sha256").update(text).digest("hex");
 
 /** @param {import("../src/lib/locality.ts").Locality} locality
- * @param {import("../src/lib/waste.ts").WasteSchedule} schedule */
-export function wasteCalendar(locality, schedule) {
+ * @param {import("../src/lib/waste.ts").WasteSchedule} schedule
+ * @param {import("../src/lib/waste.ts").Pszok} [point] */
+export function wasteCalendar(locality, schedule, point) {
   const scope = `Rejon ${schedule.region} · ${schedule.coverage}`;
-  const calendarName = `Odpady – ${locality.name} · rejon ${schedule.region}`;
+  const calendarName = `Odpady – ${locality.name} · rejon ${schedule.region} · ${schedule.validFrom} – ${schedule.validUntil}`;
   const stamp = `${calendarDate(schedule.verifiedAt)}T000000Z`;
   const groupId = fingerprint(JSON.stringify([locality.simc, locality.slug, scope, schedule.validFrom])).slice(0, 20);
-  const description = calendarText(`${scope}\nZabudowa jednorodzinna. Wystaw pojemniki lub worki do 6:00 w dniu odbioru.`);
+  const notes = [scope, "Zabudowa jednorodzinna. Wystaw pojemniki lub worki do 6:00 w dniu odbioru."];
+  if (point) {
+    notes.push(
+      "", point.name, point.address,
+      ...(point.entrance ? [point.entrance] : []),
+      `Telefon ${point.phone}`,
+      "",
+      "Godziny otwarcia PSZOK",
+      ...point.hours.map(({ days, opens, closes }) => `${days} · ${opens}–${closes}`),
+      ...(point.closed ? [point.closed] : []),
+      "",
+      point.requirements,
+      `Można oddać m.in. ${point.accepted}.`,
+      ...(point.calendarNotes ?? []),
+      "",
+      `Regulamin PSZOK i szczegóły ${point.sourceUrl}`,
+    );
+  }
+  const description = calendarText(notes.join("\n"));
   const sourceUrl = new URL(schedule.sourceUrl).href;
   const events = schedule.collections.toSorted((a, b) => a.date.localeCompare(b.date)).flatMap(({ date, fractions: pickup }) => [
     "BEGIN:VEVENT",
@@ -66,6 +85,6 @@ export function wasteCalendar(locality, schedule) {
     "END:VCALENDAR",
   ].map(foldLine).join("\r\n") + "\r\n";
   const region = schedule.region.replace(/[^a-z0-9]+/gi, "-");
-  const fileName = `calendars/odpady-${locality.slug}-rejon-${region}-${schedule.verifiedAt}-${fingerprint(source).slice(0, 12)}.ics`;
+  const fileName = `calendars/odpady-${locality.slug}-rejon-${region}-${schedule.validFrom}-${fingerprint(source).slice(0, 12)}.ics`;
   return { fileName, source };
 }

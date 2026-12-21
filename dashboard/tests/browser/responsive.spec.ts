@@ -309,21 +309,35 @@ test("odbiór w jednym rejonie Nowej Schodni pozostawia późniejszy termin w dr
   await expect(cards.filter({ hasText: "Papier" }).locator("time")).toHaveAttribute("datetime", "2026-12-21");
 });
 
-test("pobieranie dwóch kalendarzy Nowej Schodni i wygasanie harmonogramów", async ({ page }) => {
+test("na przełomie roku w Szczedrzyku widać odbiory z obu harmonogramów", async ({ page }) => {
+  const locality = localities.find(entry => entry.slug === "szczedrzyk")!;
+  await mockSources(page, locality, { offline: true });
+  await page.clock.setFixedTime(new Date("2026-12-29T08:00:00Z"));
+  await openDashboard(page, locality);
+
+  const dates = ["czwartek, 31 grudnia", "poniedziałek, 4 stycznia", "wtorek, 5 stycznia"];
+  await expect(page.locator(".summary-waste > ul > li time")).toHaveText(dates);
+  await expect(page.locator("#waste-details .waste-next time")).toHaveText(dates);
+  await expect(page.locator(".waste-calendars a[download]")).toHaveCount(2);
+});
+
+test("pobieranie kalendarzy obu rejonów Nowej Schodni w 2027 r. i wygasanie harmonogramów", async ({ page }) => {
   const locality = localities.find(entry => entry.slug === "nowa-schodnia")!;
-  const now = await mockSources(page, locality);
-  const today = new Date(now).toISOString().slice(0, 10);
-  const schedules = locality.waste.schedules.filter(schedule => today <= schedule.validUntil);
+  await mockSources(page, locality);
+  await page.clock.setFixedTime(new Date("2027-01-05T08:00:00Z"));
+  const schedules = locality.waste.schedules.filter(schedule => schedule.validFrom === "2027-01-01");
+  expect(schedules.map(schedule => schedule.region)).toEqual(["1", "11"]);
   await page.setViewportSize({ width: 320, height: 900 });
   await openDashboard(page, locality);
   const calendar = page.locator(".waste-calendars");
+  await expect(calendar.getByRole("link", { name: "Pobierz harmonogram (.ics)" })).toHaveCount(schedules.length);
   for (const [index, schedule] of schedules.entries()) {
     const link = calendar.getByRole("link", { name: "Pobierz harmonogram (.ics)" }).nth(index);
     await expect(link).toHaveAccessibleDescription(new RegExp(`^Rejon ${schedule.region} · `));
     const downloaded = page.waitForEvent("download");
     await link.click();
     const file = await downloaded;
-    const expected = wasteCalendar(locality, schedule);
+    const expected = wasteCalendar(locality, schedule, pszokPoints.get(locality.municipality));
     expect(file.suggestedFilename()).toBe(expected.fileName.split("/").at(-1));
     expect(await readFile(await file.path(), "utf8")).toBe(expected.source);
   }

@@ -210,3 +210,49 @@ waste:
           fractions: [bio]
         - date: '2026-12-30'
           fractions: [mixed]
+    - region: '5'
+      coverage: Pustków
+      housing: single-family
+      validFrom: '2027-01-01'
+      validUntil: '2027-04-30'
+      verifiedAt: '2026-12-21'
+      sourceUrl: https://ozimek.pl/static/img/k01/DRO%20KH%20odpady/harmonogram_I_IV_2027/Rejon-5-Pustkow.pdf
+      collections:
+        - date: '2027-01-04'
+          fractions: [paper]
+        - date: '2027-01-08'
+          fractions: [mixed]
+        - date: '2027-01-12'
+          fractions: [packaging]
+        - date: '2027-01-14'
+          fractions: [glass]
+        - date: '2027-01-21'
+          fractions: [mixed, bio]
+        - date: '2027-01-26'
+          fractions: [paper]
+        - date: '2027-02-04'
+          fractions: [mixed]
+        - date: '2027-02-09'
+          fractions: [packaging]
+        - date: '2027-02-18'
+          fractions: [mixed, bio]
+        - date: '2027-03-04'
+          fractions: [mixed]
+        - date: '2027-03-09'
+          fractions: [packaging]
+        - date: '2027-03-11'
+          fractions: [glass]
+        - date: '2027-03-18'
+          fractions: [mixed, bio]
+        - date: '2027-03-23'
+          fractions: [paper]
+        - date: '2027-04-01'
+          fractions: [bio]
+        - date: '2027-04-02'
+          fractions: [mixed]
+        - date: '2027-04-06'
+          fractions: [packaging]
+        - date: '2027-04-15'
+          fractions: [mixed, bio]
+        - date: '2027-04-29'
+          fractions: [mixed, bio]
