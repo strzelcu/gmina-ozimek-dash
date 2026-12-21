@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { readLocalities, readPszok } from "../../scripts/localities.mjs";
+import { readLocalitiesWithSortingGuides, readPszok } from "../../scripts/localities.mjs";
 import { wasteCalendar } from "../../scripts/waste-calendar.mjs";
 import { normalizeWeather } from "../../scripts/lib/weather-data.ts";
 import { forecast, layoutTime, mockSources } from "./sources.ts";
 
-const localities = readLocalities();
+const localities = readLocalitiesWithSortingGuides();
 const locality = localities.find(entry => entry.slug === "szczedrzyk")!;
 const path = `${locality.slug}/`;
 const weatherKey = `ozimek-test-v1:${locality.slug}:weather`;
@@ -56,6 +56,14 @@ test.describe("bez JavaScriptu", () => {
     await expect(navigation.getByRole("link")).toHaveCount(localities.length);
     await navigation.getByRole("link", { name: locality.name, exact: true }).click();
     const fallback = await expectBasicLocality(page);
+    const guides = locality.waste.sortingGuides ?? [];
+    expect(guides.length).toBeGreaterThan(0);
+    const sorting = fallback.getByRole("region", { name: "Jak segregować odpady", exact: true });
+    await expect(sorting).toBeVisible();
+    await expect(sorting.getByRole("link")).toHaveCount(guides.length);
+    for (const { label, url } of guides) {
+      await expect(sorting.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", url);
+    }
     const point = readPszok().get(locality.municipality);
     const downloads = fallback.getByRole("link", { name: "Pobierz harmonogram (.ics)" });
     await expect(downloads).toHaveCount(locality.waste.schedules.length);

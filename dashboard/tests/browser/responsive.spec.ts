@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { readLocalities, readPszok } from "../../scripts/localities.mjs";
+import { readLocalitiesWithSortingGuides, readPszok } from "../../scripts/localities.mjs";
 import { wasteCalendar } from "../../scripts/waste-calendar.mjs";
 import { rankedSensors, type Locality } from "../../src/lib/locality.ts";
 import { fractionEmoji, wasteFractionLabel, type Fraction } from "../../src/lib/waste.ts";
 import { checkLayout, widths } from "./layout.ts";
 import { mockSources } from "./sources.ts";
 
-const localities: Locality[] = readLocalities();
+const localities: Locality[] = readLocalitiesWithSortingGuides();
 const pszokPoints = readPszok();
 const linkedSections = ["air-measurements", "weather-details", "pollen-title", "waste-details"];
 const directoryLinkName = ({ name, kind }: Locality) => `${name} ${kind === "city" ? "Miasto" : "Sołectwo"}`;
@@ -159,6 +159,22 @@ for (const locality of localities) {
     const details = page.locator("#waste-details .waste-subsection");
     for (const label of calendarLabels) await expect(details.getByRole("heading", { name: label, exact: true })).toHaveCount(0);
     await expect(page.getByText("Jak zaimportować harmonogram?", { exact: true })).toHaveCount(0);
+    const guides = locality.waste.sortingGuides ?? [];
+    const sorting = page.getByRole("region", { name: "Jak segregować odpady", exact: true });
+    await expect(sorting).toHaveCount(guides.length ? 1 : 0);
+    if (guides.length) {
+      await expect(sorting).toBeVisible();
+      await expect(sorting.getByRole("link")).toHaveCount(guides.length);
+      for (const { label, url } of guides) {
+        await expect(sorting.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", url);
+      }
+      if (locality.waste.schedules.length) {
+        await expect(page.locator("#waste-details > .waste-subsection + .waste-sorting")).toHaveCount(1);
+      }
+      if (pszokPoints.has(locality.municipality)) {
+        await expect(page.locator("#waste-details > .waste-sorting + .waste-pszok")).toHaveCount(1);
+      }
+    }
     await checkPszok(page, locality);
     if (!locality.waste.schedules.length) {
       await expect(summary.getByText("Brak aktualnego harmonogramu")).toBeVisible();

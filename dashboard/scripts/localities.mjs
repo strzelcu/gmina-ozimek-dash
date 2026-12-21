@@ -6,6 +6,7 @@ import { rankedSensors } from "../src/lib/locality.ts";
 
 export const localityDirectory = fileURLToPath(new URL("../localities/", import.meta.url));
 export const pszokConfigPath = fileURLToPath(new URL("../pszok.yaml", import.meta.url));
+export const sortingGuidesConfigPath = fileURLToPath(new URL("../sorting-guides.yaml", import.meta.url));
 const schemas = new URL("../skills/ozimek-dashboard/references/", import.meta.url);
 const ajv = new Ajv({ allErrors: true });
 ajv.addFormat("date", date => /^\d{4}-\d{2}-\d{2}$/.test(date)
@@ -20,6 +21,7 @@ ajv.addFormat("https-url", value => {
 });
 const validate = ajv.compile(JSON.parse(readFileSync(new URL("locality.schema.json", schemas), "utf8")));
 const validatePszok = ajv.compile(JSON.parse(readFileSync(new URL("pszok.schema.json", schemas), "utf8")));
+const validateSortingGuides = ajv.compile(JSON.parse(readFileSync(new URL("sorting-guides.schema.json", schemas), "utf8")));
 
 function unique(values, label, fileName) {
   if (new Set(values).size !== values.length) throw Error(`${fileName}: powtarzające się ${label}`);
@@ -61,6 +63,27 @@ export function readLocalities() {
   const configs = files.map(name => checkLocality(readFileSync(new URL(`../localities/${name}`, import.meta.url), "utf8"), name));
   unique(configs.map(config => config.simc), "kody SIMC", "dashboard/localities");
   return configs;
+}
+
+export function readLocalitiesWithSortingGuides() {
+  const localities = readLocalities();
+  const sortingGuides = readSortingGuides();
+  for (const locality of localities) {
+    const guides = sortingGuides.get(locality.municipality);
+    if (guides) locality.waste.sortingGuides = guides;
+  }
+  return localities;
+}
+
+/** @returns {Map<string, import("../src/lib/waste.ts").SortingGuide[]>} */
+function readSortingGuides() {
+  const fileName = "sorting-guides.yaml";
+  const entries = parseYaml(readFileSync(sortingGuidesConfigPath, "utf8"), fileName);
+  if (!validateSortingGuides(entries)) throw Error(`${fileName}: ${ajv.errorsText(validateSortingGuides.errors)}`);
+  for (const [municipality, guides] of Object.entries(entries)) {
+    unique(guides.map(guide => guide.url), `odnośniki w konfiguracji „${municipality}”`, fileName);
+  }
+  return new Map(Object.entries(entries));
 }
 
 /** @returns {Map<string, import("../src/lib/waste.ts").Pszok>} */

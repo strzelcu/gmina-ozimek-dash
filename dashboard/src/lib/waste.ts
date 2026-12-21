@@ -21,6 +21,9 @@ export function wasteFractionLabel(fraction: Fraction) {
   return `${fractionEmoji[fraction]} ${fractions[fraction]}`;
 }
 
+export const wasteSortingTitle = "Jak segregować odpady";
+export type SortingGuide = { label: string; url: string };
+
 export type Pszok = {
   name: string;
   address: string;

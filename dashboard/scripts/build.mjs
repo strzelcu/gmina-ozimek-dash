@@ -1,12 +1,12 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
-import { readLocalities, readPszok } from "./localities.mjs";
+import { readLocalitiesWithSortingGuides, readPszok } from "./localities.mjs";
 import { escapeHtml, staticCatalogue, staticLocality } from "./static-fallback.mjs";
 
 const configFile = fileURLToPath(new URL("../vite.config.ts", import.meta.url));
 const output = new URL("../dist/", import.meta.url);
-const localities = readLocalities();
+const localities = readLocalitiesWithSortingGuides();
 const points = readPszok();
 await build({ configFile });
 

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { wasteFractionLabel } from "../src/lib/waste.ts";
+import { wasteFractionLabel, wasteSortingTitle } from "../src/lib/waste.ts";
 
 const calendarDate = date => date.replaceAll("-", "");
 
@@ -43,6 +43,9 @@ export function wasteCalendar(locality, schedule, point) {
   const stamp = `${calendarDate(schedule.verifiedAt)}T000000Z`;
   const groupId = fingerprint(JSON.stringify([locality.simc, locality.slug, scope, schedule.validFrom])).slice(0, 20);
   const notes = [scope, "Zabudowa jednorodzinna. Wystaw pojemniki lub worki do 6:00 w dniu odbioru."];
+  if (locality.waste.sortingGuides?.length) {
+    notes.push("", wasteSortingTitle, ...locality.waste.sortingGuides.map(({ label, url }) => `${label} – ${url}`));
+  }
   if (point) {
     notes.push(
       "", point.name, point.address,

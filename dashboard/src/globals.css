@@ -435,6 +435,14 @@ footer p { margin-top: var(--dashboard-space-sm); }
 .waste-subsection+.waste-subsection{padding-top:18px;margin-top:18px;border-top:1px solid var(--border)}
 .waste-area{align-items:baseline;flex-wrap:wrap}
 .waste-next h4{margin:3px 0 0;font-size:1rem;font-weight:700}
+.waste-sorting {
+  margin-top: var(--dashboard-space-md);
+  padding-top: var(--dashboard-space-md);
+  border-top: 1px solid var(--border);
+}
+.waste-sorting h3 { margin: 0 0 var(--dashboard-space-xs); font-size: 1rem; font-weight: 700; color: var(--primary); }
+.waste-sorting ul { display: grid; gap: var(--dashboard-space-xs); margin: 0; padding: 0; list-style: none; }
+.waste-sorting .source-link { text-decoration: underline; }
 .waste-pszok {
   margin-top: var(--dashboard-space-lg);
   padding: var(--dashboard-space-md);

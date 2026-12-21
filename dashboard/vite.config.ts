@@ -3,7 +3,9 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/postcss";
-import { readLocalities, localityDirectory, readPszok, pszokConfigPath } from "./scripts/localities.mjs";
+import {
+  localityDirectory, pszokConfigPath, readLocalitiesWithSortingGuides, readPszok, sortingGuidesConfigPath,
+} from "./scripts/localities.mjs";
 import { dashboardBasePath } from "./scripts/dashboard-path.mjs";
 import { wasteCalendar } from "./scripts/waste-calendar.mjs";
 
@@ -26,7 +28,8 @@ export default defineConfig(({ command }) => {
           if (id !== `\0${localitiesModule}`) return;
           calendarFiles.clear();
           this.addWatchFile(pszokConfigPath);
-          const localities = readLocalities();
+          this.addWatchFile(sortingGuidesConfigPath);
+          const localities = readLocalitiesWithSortingGuides();
           const points = readPszok();
           for (const locality of localities) {
             this.addWatchFile(join(localityDirectory, `${locality.slug}.yaml`));
