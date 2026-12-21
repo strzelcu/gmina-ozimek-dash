@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Download, ExternalLink, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PszokCard from "./PszokCard";
-import { fractionEmoji, fractions, polishDay, relativeDay, upcomingCollections, wasteFractionLabel, type Fraction, type wasteScheduleWeeks } from "../lib/waste";
+import SourceLink from "./SourceLink";
+import { fractionEmoji, fractions, polishDay, relativeDay, upcomingCollections, wasteFractionLabel, wasteSortingTitle, type Fraction, type wasteScheduleWeeks } from "../lib/waste";
 import type { Locality } from "../lib/locality";
 
 export const formatWasteDate = (date: string) => new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Warsaw" }).format(new Date(date + "T12:00:00Z"));
@@ -100,6 +101,12 @@ export default function WasteSection({ waste, today, weeks }: { waste: Locality[
       calendarLabelId={calendars.get(week.schedule)} showCoverage={showCoverage}
       weeklyFractions={weeklyFractionsByCoverage.get(week.schedule.coverage)}
     />)}
+    {waste.sortingGuides?.length ? <section className="waste-sorting" aria-labelledby="waste-sorting-title">
+      <h3 id="waste-sorting-title">{wasteSortingTitle}</h3>
+      <ul role="list">
+        {waste.sortingGuides.map(({ label, url }) => <li key={url}><SourceLink href={url}>{label}</SourceLink></li>)}
+      </ul>
+    </section> : null}
     {waste.pszok && <PszokCard point={waste.pszok} />}
   </section>;
 }

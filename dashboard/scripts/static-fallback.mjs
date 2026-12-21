@@ -1,6 +1,6 @@
 import { dashboardBasePath as base } from "./dashboard-path.mjs";
 import { wasteCalendar } from "./waste-calendar.mjs";
-import { wasteFractionLabel } from "../src/lib/waste.ts";
+import { wasteFractionLabel, wasteSortingTitle } from "../src/lib/waste.ts";
 
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -57,6 +57,7 @@ function dropOff(point) {
 
 export function staticLocality(locality, point) {
   const air = locality.air.sourceUrls[0];
+  const guides = locality.waste.sortingGuides;
   return `<nav aria-label="Nawigacja podstawowa">${link(base, "Wszystkie miejscowości")}</nav>
   <h1>${escapeHtml(locality.name)}</h1>
   ${locality.parts?.length ? `<p class="static-locality-parts"><small>${escapeHtml(locality.parts.join(", "))}</small></p>` : ""}
@@ -65,6 +66,10 @@ export function staticLocality(locality, point) {
     <h2 id="static-waste-title">Wywóz odpadów</h2>
     <p>${link(locality.waste.sourceUrl, "Wykaz gminy")}</p>
     ${locality.waste.schedules.map(schedule => scheduleDetails(locality, schedule, point)).join("")}
+    ${guides?.length ? `<section aria-labelledby="static-waste-sorting-title">
+      <h3 id="static-waste-sorting-title">${escapeHtml(wasteSortingTitle)}</h3>
+      <ul>${guides.map(({ label, url }) => `<li>${link(url, label)}</li>`).join("")}</ul>
+    </section>` : ""}
     ${point ? dropOff(point) : ""}
   </section>
   <section aria-labelledby="static-sources-title">

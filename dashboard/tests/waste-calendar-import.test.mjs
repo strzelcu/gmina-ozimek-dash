@@ -5,14 +5,14 @@ import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { readLocalities, readPszok } from "../scripts/localities.mjs";
+import { readLocalitiesWithSortingGuides, readPszok } from "../scripts/localities.mjs";
 import { wasteCalendar } from "../scripts/waste-calendar.mjs";
 import { wasteFractionLabel } from "../src/lib/waste.ts";
 
 const output = new URL("../dist/", import.meta.url);
 const client = process.env.KHAL_BIN ?? "khal";
 const points = readPszok();
-const calendars = readLocalities().flatMap(locality => {
+const calendars = readLocalitiesWithSortingGuides().flatMap(locality => {
   const point = points.get(locality.municipality);
   return locality.waste.schedules.map(schedule => ({ locality, schedule, point, fileName: wasteCalendar(locality, schedule, point).fileName }));
 });
@@ -43,6 +43,7 @@ for (const { locality, schedule, point, fileName } of calendars) {
     const json = run(["list", "--once", "--json", "start-date", "--json", "end-date", "--json", "title",
       "--json", "description", schedule.validFrom, schedule.validUntil]);
     const pickupNotes = `Rejon ${schedule.region} · ${schedule.coverage}\nZabudowa jednorodzinna. Wystaw pojemniki lub worki do 6:00 w dniu odbioru.`;
+    const guides = locality.waste.sortingGuides ?? [];
     const pointDetails = point
       ? [
         point.name, point.address, point.entrance, `Telefon ${point.phone}`, point.closed, point.requirements,
@@ -53,12 +54,13 @@ for (const { locality, schedule, point, fileName } of calendars) {
       : [];
     const imported = json.trim().split("\n").flatMap(line => JSON.parse(line)).map(({ description, ...event }) => {
       assert.ok(description.startsWith(pickupNotes), "existing pickup notes are preserved");
-      if (point) {
-        const dropOffNotes = description.slice(pickupNotes.length).split("\n");
-        for (const detail of pointDetails) assert.ok(dropOffNotes.includes(detail), `missing PSZOK note: ${detail}`);
-      } else {
-        assert.equal(description, pickupNotes);
+      const notes = description.split("\n");
+      if (guides.length) assert.ok(notes.includes("Jak segregować odpady"));
+      for (const { label, url } of guides) {
+        assert.ok(notes.includes(`${label} – ${url}`), `missing sorting guide: ${label}`);
       }
+      for (const detail of pointDetails) assert.ok(notes.includes(detail), `missing PSZOK note: ${detail}`);
+      if (!point && !guides.length) assert.equal(description, pickupNotes);
       return event;
     });
     const expected = schedule.collections.toSorted((a, b) => a.date.localeCompare(b.date)).map(pickup => ({

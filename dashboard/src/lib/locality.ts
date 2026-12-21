@@ -1,4 +1,4 @@
-import type { Pszok, WasteSchedule } from "./waste.ts";
+import type { Pszok, SortingGuide, WasteSchedule } from "./waste.ts";
 
 export type Position = { latitude: number; longitude: number };
 export type AirSensor = Position & {
@@ -29,7 +29,12 @@ export type Locality = {
   warnings: WarningScope;
   air: { sourceUrls: string[]; sensors: AirSensor[] };
   water: { sourceUrl: string; rivers: Watercourse[] };
-  waste: { sourceUrl: string; schedules: WasteSchedule[]; pszok?: Pszok };
+  waste: {
+    sourceUrl: string;
+    schedules: WasteSchedule[];
+    sortingGuides?: SortingGuide[];
+    pszok?: Pszok;
+  };
 };
 
 export function distanceKm(from: Position, to: Position) {

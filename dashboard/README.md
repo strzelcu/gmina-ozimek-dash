@@ -21,7 +21,7 @@ Dashboardy działają bez analityki i śledzenia odwiedzin. Przeglądarka zachow
 
 ## Kalendarz odbioru odpadów
 
-Kompilacja generuje plik `.ics` z pełnym harmonogramem YAML dla danej miejscowości, rejonu i okresu. W notatkach każdego odbioru są wskazówki dotyczące wystawienia odpadów oraz dane PSZOK z `pszok.yaml`, w tym godziny, kontakt, zasady przyjęcia, limity i link do regulaminu. Po sprawdzeniu zmienionych terminów zaktualizuj pole `verifiedAt` w YAML. Panel **„Wywóz odpadów”** pokazuje okres, datę wersji i przycisk pobrania przy każdym dostępnym harmonogramie.
+Kompilacja generuje plik `.ics` z pełnym harmonogramem YAML dla danej miejscowości, rejonu i okresu. Notatki każdego odbioru zawierają przypomnienie o wystawieniu odpadów, dane PSZOK z `pszok.yaml` i gminne instrukcje segregacji z `sorting-guides.yaml`. Te same odnośniki są widoczne nad kafelkiem PSZOK w sekcji **„Wywóz odpadów”**. Po sprawdzeniu zmienionych terminów zaktualizuj pole `verifiedAt` w YAML. Panel pokazuje okres, datę wersji i przycisk pobrania przy każdym dostępnym harmonogramie.
 
 Po kompilacji uruchom `npm run test:calendars --prefix dashboard`, aby zaimportować wszystkie pliki w kliencie `khal` i porównać terminy, frakcje i notatki z YAML. Klient `khal` może być dostępny w `PATH` lub pod ścieżką wskazaną zmienną `KHAL_BIN`. GitHub Actions sprawdza import i układ przed wdrożeniem.
 
