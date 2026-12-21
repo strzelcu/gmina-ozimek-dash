@@ -31,8 +31,8 @@ export function staticCatalogue(localities) {
   ).join("")}</ul></nav>${footer}`;
 }
 
-function scheduleDetails(locality, schedule) {
-  const { fileName } = wasteCalendar(locality, schedule);
+function scheduleDetails(locality, schedule, point) {
+  const { fileName } = wasteCalendar(locality, schedule, point);
   return `<h3>Rejon ${escapeHtml(schedule.region)} · ${escapeHtml(schedule.coverage)}</h3>
   <p>Obowiązuje od ${date(schedule.validFrom)} do ${date(schedule.validUntil)}.</p>
   <div class="static-fallback-actions">
@@ -64,7 +64,7 @@ export function staticLocality(locality, point) {
   <section aria-labelledby="static-waste-title">
     <h2 id="static-waste-title">Wywóz odpadów</h2>
     <p>${link(locality.waste.sourceUrl, "Wykaz gminy")}</p>
-    ${locality.waste.schedules.map(schedule => scheduleDetails(locality, schedule)).join("")}
+    ${locality.waste.schedules.map(schedule => scheduleDetails(locality, schedule, point)).join("")}
     ${point ? dropOff(point) : ""}
   </section>
   <section aria-labelledby="static-sources-title">

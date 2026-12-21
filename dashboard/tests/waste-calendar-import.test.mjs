@@ -5,17 +5,17 @@ import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { readLocalities } from "../scripts/localities.mjs";
+import { readLocalities, readPszok } from "../scripts/localities.mjs";
 import { wasteCalendar } from "../scripts/waste-calendar.mjs";
 import { wasteFractionLabel } from "../src/lib/waste.ts";
 
 const output = new URL("../dist/", import.meta.url);
 const client = process.env.KHAL_BIN ?? "khal";
-const calendars = readLocalities().flatMap(locality => locality.waste.schedules.map(schedule => ({
-  locality,
-  schedule,
-  fileName: wasteCalendar(locality, schedule).fileName,
-})));
+const points = readPszok();
+const calendars = readLocalities().flatMap(locality => {
+  const point = points.get(locality.municipality);
+  return locality.waste.schedules.map(schedule => ({ locality, schedule, point, fileName: wasteCalendar(locality, schedule, point).fileName }));
+});
 
 test("the build exports one file for each verified waste schedule", async () => {
   const files = (await readdir(output, { recursive: true })).map(path => path.replaceAll(sep, "/"))
@@ -23,7 +23,7 @@ test("the build exports one file for each verified waste schedule", async () => 
   assert.deepEqual(files.sort(), calendars.map(calendar => calendar.fileName).sort());
 });
 
-for (const { locality, schedule, fileName } of calendars) {
+for (const { locality, schedule, point, fileName } of calendars) {
   test(`khal imports ${locality.name}, region ${schedule.region}, ${schedule.validFrom}`, async context => {
     const file = fileURLToPath(new URL(fileName, output));
     const contents = await readFile(file, "utf8");
@@ -42,12 +42,29 @@ for (const { locality, schedule, fileName } of calendars) {
     run(["import", "--batch", "-a", "odpady", file]);
     const json = run(["list", "--once", "--json", "start-date", "--json", "end-date", "--json", "title",
       "--json", "description", schedule.validFrom, schedule.validUntil]);
-    const imported = json.trim().split("\n").flatMap(line => JSON.parse(line));
+    const pickupNotes = `Rejon ${schedule.region} · ${schedule.coverage}\nZabudowa jednorodzinna. Wystaw pojemniki lub worki do 6:00 w dniu odbioru.`;
+    const pointDetails = point
+      ? [
+        point.name, point.address, point.entrance, `Telefon ${point.phone}`, point.closed, point.requirements,
+        `Można oddać m.in. ${point.accepted}.`, `Regulamin PSZOK i szczegóły ${point.sourceUrl}`,
+        ...point.hours.map(({ days, opens, closes }) => `${days} · ${opens}–${closes}`),
+        ...(point.calendarNotes ?? []),
+      ].filter(Boolean)
+      : [];
+    const imported = json.trim().split("\n").flatMap(line => JSON.parse(line)).map(({ description, ...event }) => {
+      assert.ok(description.startsWith(pickupNotes), "existing pickup notes are preserved");
+      if (point) {
+        const dropOffNotes = description.slice(pickupNotes.length).split("\n");
+        for (const detail of pointDetails) assert.ok(dropOffNotes.includes(detail), `missing PSZOK note: ${detail}`);
+      } else {
+        assert.equal(description, pickupNotes);
+      }
+      return event;
+    });
     const expected = schedule.collections.toSorted((a, b) => a.date.localeCompare(b.date)).map(pickup => ({
       "start-date": pickup.date,
       "end-date": pickup.date,
       title: `Odpady – ${pickup.fractions.map(wasteFractionLabel).join(", ")}`,
-      description: `Rejon ${schedule.region} · ${schedule.coverage}\nZabudowa jednorodzinna. Wystaw pojemniki lub worki do 6:00 w dniu odbioru.`,
     }));
     assert.deepEqual(imported, expected);
     const events = await readdir(join(directory, "events"));
