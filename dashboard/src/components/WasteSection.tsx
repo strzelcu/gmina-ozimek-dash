@@ -3,10 +3,15 @@ import { Download, ExternalLink, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PszokCard from "./PszokCard";
 import SourceLink from "./SourceLink";
-import { fractionEmoji, fractions, polishDay, relativeDay, upcomingCollections, wasteFractionLabel, wasteSortingTitle, type Fraction, type wasteScheduleWeeks } from "../lib/waste";
+import {
+  fractionEmoji, fractions, polishDay, relativeDay, upcomingCollectionsForCoverage, wasteFractionLabel, wasteSortingTitle,
+  type Fraction, type WasteSchedule, type wasteScheduleWeeks,
+} from "../lib/waste";
 import type { Locality } from "../lib/locality";
 
-export const formatWasteDate = (date: string) => new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Warsaw" }).format(new Date(date + "T12:00:00Z"));
+export const formatWasteDate = (date: string, includeYear = false) => new Intl.DateTimeFormat("pl-PL", {
+  weekday: "long", day: "numeric", month: "long", year: includeYear ? "numeric" : undefined, timeZone: "Europe/Warsaw",
+}).format(new Date(date + "T12:00:00Z"));
 const shortDate = (date: string) => new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" }).format(new Date(date + "T12:00:00Z"));
 
 export function useWasteDay() {
@@ -28,11 +33,11 @@ export function WastePickupFractions({ pickupFractions }: { pickupFractions: rea
   </ul>;
 }
 
-function Schedule({ week, today, calendarLabelId, showCoverage, weeklyFractions }: {
+function Schedule({ week, today, calendarLabelId, showCoverage, weeklyFractions, upcoming }: {
   week: WasteWeek; today: string; calendarLabelId?: string; showCoverage: boolean; weeklyFractions?: ReadonlySet<Fraction>;
+  upcoming?: ReturnType<typeof upcomingCollectionsForCoverage>;
 }) {
   const { schedule, active, collections: reminders } = week;
-  const upcoming = upcomingCollections(schedule, today);
   const remainingFractions = (Object.keys(fractions) as Fraction[]).filter(fraction => !weeklyFractions?.has(fraction));
   const heading = calendarLabelId ? schedule.coverage : `Rejon ${schedule.region} · ${schedule.coverage}`;
   return <article className="waste-subsection" aria-labelledby={calendarLabelId}>
@@ -49,12 +54,15 @@ function Schedule({ week, today, calendarLabelId, showCoverage, weeklyFractions 
       </div></div>)}
       {!reminders.length && <p className="section-message">Brak wywozów w ciągu najbliższych 7 dni.</p>}
     </>}
-    {active && remainingFractions.length > 0 && <ul className="waste-fractions">{remainingFractions.map(fraction => {
+    {upcoming && remainingFractions.length > 0 && <ul className="waste-fractions">{remainingFractions.map(fraction => {
       const entry = upcoming.find(item => item.fractions.includes(fraction));
+      const date = entry && <time dateTime={entry.date}>{formatWasteDate(entry.date, entry.date.slice(0, 4) !== today.slice(0, 4))}</time>;
       return <li key={fraction}><span className="waste-fraction-icon" aria-hidden="true">{fractionEmoji[fraction]}</span><div>
         <strong>{fractions[fraction]}</strong>
-        {entry ? <><time dateTime={entry.date}>{formatWasteDate(entry.date)}</time><span>{relativeDay(entry.date, today)}</span></>
-          : <span>Brak kolejnego terminu w tym harmonogramie</span>}
+        {entry ? <>
+          {entry.schedule === schedule ? date : <SourceLink href={entry.schedule.sourceUrl}>{date}</SourceLink>}
+          <span>{relativeDay(entry.date, today)}</span>
+        </> : <span>Brak potwierdzonego terminu</span>}
       </div></li>;
     })}</ul>}
     <div className="card-foot"><span>{shortDate(schedule.validFrom)} – {shortDate(schedule.validUntil)} · Zweryfikowano {shortDate(schedule.verifiedAt)}</span></div>
@@ -65,7 +73,9 @@ export default function WasteSection({ waste, today, weeks }: { waste: Locality[
   const visible = weeks.length ? weeks : waste.schedules.map(schedule => ({ schedule, active: false, collections: [] }));
   const showCoverage = new Set(visible.map(({ schedule }) => schedule.coverage)).size > 1;
   const weeklyFractionsByCoverage = new Map<string, Set<Fraction>>();
-  for (const { schedule, collections } of weeks) {
+  const cardSchedules = new Map<string, WasteSchedule>();
+  for (const { schedule, active, collections } of weeks) {
+    if (active || !cardSchedules.has(schedule.coverage)) cardSchedules.set(schedule.coverage, schedule);
     const shown = weeklyFractionsByCoverage.get(schedule.coverage) ?? new Set<Fraction>();
     for (const { fractions: pickup } of collections) pickup.forEach(fraction => shown.add(fraction));
     weeklyFractionsByCoverage.set(schedule.coverage, shown);
@@ -100,6 +110,8 @@ export default function WasteSection({ waste, today, weeks }: { waste: Locality[
       key={`${week.schedule.region}:${week.schedule.coverage}:${week.schedule.validFrom}`} week={week} today={today}
       calendarLabelId={calendars.get(week.schedule)} showCoverage={showCoverage}
       weeklyFractions={weeklyFractionsByCoverage.get(week.schedule.coverage)}
+      upcoming={cardSchedules.get(week.schedule.coverage) === week.schedule
+        ? upcomingCollectionsForCoverage(waste.schedules, week.schedule.coverage, today) : undefined}
     />)}
     {waste.sortingGuides?.length ? <section className="waste-sorting" aria-labelledby="waste-sorting-title">
       <h3 id="waste-sorting-title">{wasteSortingTitle}</h3>

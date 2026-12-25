@@ -55,6 +55,11 @@ export function upcomingCollections(schedule: WasteSchedule, today: string) {
     .filter(entry => entry.date >= firstDay && entry.date <= schedule.validUntil)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
+export function upcomingCollectionsForCoverage(schedules: WasteSchedule[], coverage: string, today: string) {
+  return schedules.filter(schedule => schedule.coverage === coverage)
+    .flatMap(schedule => upcomingCollections(schedule, today).map(entry => ({ ...entry, schedule })))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
 export function collectionsWithinWeek(schedule: WasteSchedule, today: string) {
   const end = new Date(today + "T12:00:00Z");
   end.setUTCDate(end.getUTCDate() + 7);
@@ -71,6 +76,14 @@ export function currentSchedules(schedules: WasteSchedule[], today: string) {
 
 export function wasteScheduleWeeks(schedules: WasteSchedule[], today: string) {
   const active = new Set(currentSchedules(schedules, today));
-  return schedules.map(schedule => ({ schedule, active: active.has(schedule), collections: collectionsWithinWeek(schedule, today) }))
-    .filter(week => week.active || week.collections.length > 0);
+  const periods = schedules.map(schedule => ({ schedule, active: active.has(schedule), collections: collectionsWithinWeek(schedule, today) }));
+  const weeks = periods.filter(week => week.active || week.collections.length > 0);
+  const covered = new Set(weeks.map(({ schedule }) => schedule.coverage));
+  for (const week of [...periods].sort((a, b) => a.schedule.validFrom.localeCompare(b.schedule.validFrom))) {
+    const { schedule } = week;
+    if (schedule.validFrom <= today || covered.has(schedule.coverage)) continue;
+    weeks.push(week);
+    covered.add(schedule.coverage);
+  }
+  return weeks;
 }
