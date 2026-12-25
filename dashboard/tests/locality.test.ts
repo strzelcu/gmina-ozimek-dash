@@ -181,4 +181,5 @@ test("the week spans two schedule periods and ends on day seven", () => {
     [true, ["2026-12-31"]], [false, ["2027-01-01", "2027-01-03"]],
   ]);
   assert.deepEqual(wasteScheduleWeeks([schedule], "2027-01-01"), []);
+  assert.deepEqual(wasteScheduleWeeks([future], "2026-12-15"), [{ schedule: future, active: false, collections: [] }]);
 });

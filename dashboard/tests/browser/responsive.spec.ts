@@ -325,6 +325,43 @@ test("odbiór w jednym rejonie Nowej Schodni pozostawia późniejszy termin w dr
   await expect(cards.filter({ hasText: "Papier" }).locator("time")).toHaveAttribute("datetime", "2026-12-21");
 });
 
+test("grudniowe kafelki Szczedrzyka pokazują terminy z nowego harmonogramu", async ({ page }) => {
+  const locality = localities.find(entry => entry.slug === "szczedrzyk")!;
+  const nextSchedule = locality.waste.schedules.find(schedule => schedule.validFrom === "2027-01-01")!;
+  await mockSources(page, locality, { offline: true });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.clock.setFixedTime(new Date("2026-12-24T08:00:00Z"));
+  await openDashboard(page, locality);
+
+  const cards = page.locator("#waste-details .waste-fractions > li");
+  await expect(cards.locator("strong")).toHaveText(["Zmieszane", "Szkło", "Bioodpady", "Wielkogabarytowe"]);
+  for (const [label, date] of [["Zmieszane", "2027-01-05"], ["Szkło", "2027-02-11"], ["Bioodpady", "2027-01-04"]]) {
+    const card = cards.filter({ has: page.getByText(label, { exact: true }) });
+    await expect(card.locator("time")).toHaveAttribute("datetime", date);
+    await expect(card.locator("time")).toHaveText(/2027/);
+    await expect(card.getByRole("link")).toHaveAttribute("href", nextSchedule.sourceUrl);
+  }
+  await expect(cards.filter({ hasText: "Wielkogabarytowe" })).toContainText("Brak potwierdzonego terminu");
+  await expect(page.locator("#waste-details .waste-next time")).toHaveAttribute("datetime", "2026-12-31");
+  await checkLayout(page, 320);
+});
+
+test("nowy rejon Nowej Schodni dostarcza datę dla właściwych ulic przed styczniem", async ({ page }) => {
+  const locality = localities.find(entry => entry.slug === "nowa-schodnia")!;
+  await mockSources(page, locality, { offline: true });
+  await page.clock.setFixedTime(new Date("2026-12-24T08:00:00Z"));
+  await openDashboard(page, locality);
+
+  const areas = page.locator("#waste-details .waste-subsection");
+  const bio = (coverage: string) => areas.filter({ has: page.getByRole("heading", { name: coverage, exact: true }) })
+    .locator(".waste-fractions > li").filter({ hasText: "Bioodpady" });
+  await expect(bio("Tylko ul. Skrajna").locator("time")).toHaveAttribute("datetime", "2027-01-11");
+  const otherStreets = bio("Wszystkie ulice poza ul. Skrajną");
+  await expect(otherStreets.locator("time")).toHaveAttribute("datetime", "2027-01-05");
+  await expect(otherStreets.getByRole("link")).toHaveAttribute("href",
+    locality.waste.schedules.find(schedule => schedule.region === "11")!.sourceUrl);
+});
+
 test("na przełomie roku w Szczedrzyku widać odbiory z obu harmonogramów", async ({ page }) => {
   const locality = localities.find(entry => entry.slug === "szczedrzyk")!;
   await mockSources(page, locality, { offline: true });
