@@ -489,6 +489,10 @@ footer p { margin-top: var(--dashboard-space-sm); }
   padding-top: var(--dashboard-space-sm);
   border-top: 1px solid var(--border);
 }
+.dashboard-footer .footer-brand a {
+  color: #4c677d;
+  font: 700 1rem/1.5 Arial, Helvetica, sans-serif;
+}
 @media (max-width: 600px) {
   .waste-pszok-grid { grid-template-columns: 1fr; }
 }

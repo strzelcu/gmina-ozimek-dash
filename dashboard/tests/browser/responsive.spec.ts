@@ -53,6 +53,7 @@ async function checkFooter(page: Page, locality?: Locality) {
   await expect(footer.getByText("Strona została wygenerowana przez AI i może zawierać błędy.")).toBeVisible();
   const brand = footer.getByRole("link", { name: "PROGRAMISTA NA WSI", exact: true });
   await expect(brand).toHaveAttribute("href", "https://strzelcu.github.io/");
+  await expect(brand).toHaveCSS("font-weight", "700");
   await expect(brand).toHaveCSS("text-decoration-line", "none");
   await expect(brand.locator("img")).toHaveAttribute("src", new URL(`${locality ? "../" : ""}programista-na-wsi.webp`, page.url()).pathname);
 }
